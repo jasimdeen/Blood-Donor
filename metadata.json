@@ -1,0 +1,6 @@
+{
+  "name": "UyirBlood — Tamil Nadu Blood Donor Finder",
+  "description": "Mobile-first blood donor finder and emergency blood request coordination platform for towns and cities across Tamil Nadu, India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
