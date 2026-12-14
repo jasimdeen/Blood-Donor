@@ -206,5 +206,5 @@ export const BLOOD_COMPATIBILITY_CHART: CompatibilityRow[] = [
 export const EMERGENCY_HELPLINES = [
   { label: 'Tamil Nadu 104 Medical Helpline', number: '104', note: '24x7 State Health & Blood Bank Directory' },
   { label: '108 Emergency Ambulance', number: '108', note: 'Immediate trauma & hospital transfer across Tamil Nadu' },
-  { label: 'UyirBlood Coordination Desk', number: '+91 44 2815 4490', note: 'Regional donor verification & request follow-up' },
+  { label: 'UyirBlood Coordination Desk', number: '+91 82700 10306', note: 'Regional donor verification & request follow-up' },
 ];

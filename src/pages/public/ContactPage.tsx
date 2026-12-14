@@ -56,7 +56,7 @@ export function ContactPage() {
                 <Phone className="w-4 h-4 text-red-700 mt-1 shrink-0" />
                 <div>
                   <p className="font-medium text-zinc-900">Coordination Helpline</p>
-                  <p className="font-mono text-zinc-600 mt-0.5">+91 44 2815 4490 (8 AM – 10 PM)</p>
+                  <p className="font-mono text-zinc-600 mt-0.5">+91 82700 10306 (8 AM – 10 PM)</p>
                   <p className="text-xs text-zinc-500 mt-0.5">24x7 State Emergency: 104 / 108</p>
                 </div>
               </div>
@@ -64,7 +64,7 @@ export function ContactPage() {
                 <Mail className="w-4 h-4 text-red-700 mt-1 shrink-0" />
                 <div>
                   <p className="font-medium text-zinc-900">Email</p>
-                  <p className="text-zinc-600 mt-0.5">helpdesk@uyirblood.org.in</p>
+                  <p className="text-zinc-600 mt-0.5">deenbuhari950@gmail.com</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -72,7 +72,7 @@ export function ContactPage() {
                 <div>
                   <p className="font-medium text-zinc-900">Regional Coordination Office</p>
                   <p className="text-zinc-600 mt-0.5 leading-relaxed">
-                    No. 42, Valluvar Kottam High Road, Nungambakkam, Chennai, Tamil Nadu 600034
+                    Digisailor, 97G/4C/1, 1st Floor, PSS Jayam Towers, Ayyappan Nagar 1st St, Teachers Colony, Kandhasamypuram, Thoothukudi, Tamil Nadu 628008
                   </p>
                 </div>
               </div>
@@ -82,8 +82,8 @@ export function ContactPage() {
           {/* Google Map Embed */}
           <div className="bg-white border border-zinc-200 rounded-2xl overflow-hidden">
             <iframe
-              title="UyirBlood Coordination Desk Map — Chennai, Tamil Nadu"
-              src="https://maps.google.com/maps?q=Nungambakkam,Chennai,Tamil+Nadu&t=&z=13&ie=UTF8&iwloc=&output=embed"
+              title="UyirBlood Coordination Desk Map — Thoothukudi, Tamil Nadu"
+              src="https://maps.google.com/maps?q=Digisailor,PSS+Jayam+Towers,Teachers+Colony,Kandhasamypuram,Thoothukudi,Tamil+Nadu+628008&t=&z=15&ie=UTF8&iwloc=&output=embed"
               className="w-full h-64 border-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
