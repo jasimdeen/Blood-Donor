@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   BLOOD_GROUPS,
+  BLOOD_GROUP_LABELS,
   DISTRICT_LIST,
   GENDERS,
   TAMIL_NADU_DISTRICTS,
@@ -257,7 +258,7 @@ export function AdminDonorsPage() {
           <option value="">All Blood Groups</option>
           {BLOOD_GROUPS.map((bg) => (
             <option key={bg} value={bg}>
-              {bg}
+              {BLOOD_GROUP_LABELS[bg]}
             </option>
           ))}
         </select>
@@ -488,7 +489,7 @@ export function AdminDonorsPage() {
                   >
                     {BLOOD_GROUPS.map((bg) => (
                       <option key={bg} value={bg}>
-                        {bg}
+                        {BLOOD_GROUP_LABELS[bg]}
                       </option>
                     ))}
                   </select>

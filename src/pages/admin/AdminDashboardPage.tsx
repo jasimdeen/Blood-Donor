@@ -148,7 +148,7 @@ export function AdminDashboardPage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={analytics.donorsByBloodGroup} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E4E4E7" vertical={false} />
-                <XAxis dataKey="bloodGroup" tick={{ fontSize: 12, fill: '#3F3F46' }} />
+                <XAxis dataKey="bloodGroup" interval={0} tick={{ fontSize: 11, fill: '#3F3F46' }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#71717A' }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />

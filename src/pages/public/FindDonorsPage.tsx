@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, RotateCcw, Search } from 'lucide-react';
 import {
   ALL_AREAS,
   BLOOD_GROUPS,
+  BLOOD_GROUP_LABELS,
   DISTRICT_LIST,
   TAMIL_NADU_DISTRICTS,
 } from '../../../shared/constants.ts';
@@ -171,7 +172,7 @@ export function FindDonorsPage() {
               <option value="">All Blood Groups</option>
               {BLOOD_GROUPS.map((bg) => (
                 <option key={bg} value={bg}>
-                  {bg}
+                  {BLOOD_GROUP_LABELS[bg]}
                 </option>
               ))}
             </select>
