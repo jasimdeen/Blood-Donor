@@ -203,8 +203,19 @@ export const BLOOD_COMPATIBILITY_CHART: CompatibilityRow[] = [
   },
 ];
 
+export const COORDINATION_CONTACT = {
+  phoneDisplay: '+91 82700 10306',
+  phoneHref: 'tel:+918270010306',
+  whatsappNumber: '918270010306',
+  whatsappUrl:
+    'https://wa.me/918270010306?text=Hello%20UyirBlood%20Coordination%20Desk%2C%20I%20need%20assistance%20regarding%20blood%20donation.',
+  email: 'deenbuhari950@gmail.com',
+  address:
+    'Digisailor, 97G/4C/1, 1st Floor, PSS Jayam Towers, Ayyappan Nagar 1st St, Teachers Colony, Kandhasamypuram, Thoothukudi, Tamil Nadu 628008',
+};
+
 export const EMERGENCY_HELPLINES = [
   { label: 'Tamil Nadu 104 Medical Helpline', number: '104', note: '24x7 State Health & Blood Bank Directory' },
   { label: '108 Emergency Ambulance', number: '108', note: 'Immediate trauma & hospital transfer across Tamil Nadu' },
-  { label: 'UyirBlood Coordination Desk', number: '+91 82700 10306', note: 'Regional donor verification & request follow-up' },
+  { label: 'UyirBlood Coordination Desk', number: COORDINATION_CONTACT.phoneDisplay, note: 'Regional donor verification & request follow-up' },
 ];
