@@ -69,7 +69,9 @@ export function FindDonorsPage() {
         },
       })
       .then((res) => {
-        if (active) setData(res.data);
+        if (active && res.data && Array.isArray(res.data.donors)) {
+          setData(res.data);
+        }
       })
       .catch((err) => {
         if (active) setError(extractApiError(err, 'Could not load donors list.'));

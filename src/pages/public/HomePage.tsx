@@ -53,7 +53,9 @@ export function HomePage() {
     api
       .get<PublicStats>('/stats')
       .then((res) => {
-        if (active) setStats(res.data);
+        if (active && res.data && typeof res.data === 'object' && 'bloodGroupCounts' in res.data) {
+          setStats(res.data);
+        }
       })
       .catch(() => {
         // Keep clean fallback state if request fails
@@ -174,7 +176,7 @@ export function HomePage() {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
           {BLOOD_GROUPS.map((group) => {
-            const count = stats?.bloodGroupCounts[group] ?? 0;
+            const count = stats?.bloodGroupCounts?.[group] ?? 0;
             const subtitle =
               group === 'Oh+'
                 ? 'Bombay +'
