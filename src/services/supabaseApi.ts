@@ -409,6 +409,15 @@ export async function handleSupabaseRequest(
     return { message: 'Password updated successfully' };
   }
 
+  // Verify active Supabase admin session for all protected /admin/* data endpoints
+  if (cleanUrl.startsWith('/admin/')) {
+    const { data: sessionData } = await client.auth.getSession();
+    const user = sessionData.session?.user;
+    if (!user || user.app_metadata?.role !== 'admin') {
+      throw new Error('Admin sign-in required. Please sign in at /admin/login.');
+    }
+  }
+
   // ---- ADMIN DASHBOARD ----
   if (method === 'GET' && cleanUrl === '/admin/dashboard') {
     const [donorsRes, requestsRes, messagesRes] = await Promise.all([
