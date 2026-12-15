@@ -166,31 +166,37 @@ export function AdminDashboardPage() {
             <p className="text-xs text-zinc-500">Distribution across coordination workflow</p>
           </div>
           <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={analytics.requestsByStatus.filter((r) => r.count > 0)}
-                  dataKey="count"
-                  nameKey="status"
-                  cx="50%"
-                  cy="46%"
-                  outerRadius={78}
-                  innerRadius={42}
-                  paddingAngle={2}
-                >
-                  {analytics.requestsByStatus
-                    .filter((r) => r.count > 0)
-                    .map((entry) => (
-                      <Cell
-                        key={entry.status}
-                        fill={STATUS_COLORS[entry.status] || '#52525B'}
-                      />
-                    ))}
-                </Pie>
-                <Tooltip />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
-              </PieChart>
-            </ResponsiveContainer>
+            {analytics.requestsByStatus.every((r) => r.count === 0) ? (
+              <div className="h-full flex items-center justify-center text-sm text-zinc-500">
+                No blood requests submitted yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={analytics.requestsByStatus.filter((r) => r.count > 0)}
+                    dataKey="count"
+                    nameKey="status"
+                    cx="50%"
+                    cy="46%"
+                    outerRadius={78}
+                    innerRadius={42}
+                    paddingAngle={2}
+                  >
+                    {analytics.requestsByStatus
+                      .filter((r) => r.count > 0)
+                      .map((entry) => (
+                        <Cell
+                          key={entry.status}
+                          fill={STATUS_COLORS[entry.status] || '#52525B'}
+                        />
+                      ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
 

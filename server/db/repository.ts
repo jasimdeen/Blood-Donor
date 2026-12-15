@@ -68,23 +68,16 @@ function loadLocalDb() {
         messages: Array.isArray(parsed.messages) ? parsed.messages : [],
         admins: Array.isArray(parsed.admins) ? parsed.admins : [],
       };
-      if (localDb.donors.length === 0 && localDb.requests.length === 0) {
-        const seeded = createInitialSeedData();
-        localDb.donors = seeded.donors;
-        localDb.requests = seeded.requests;
-        localDb.messages = seeded.messages;
-        persistLocalDb();
-      }
       return;
     } catch {
-      // Fall through to re-seed cleanly
+      // Fall through to initialize empty store cleanly
     }
   }
-  const seeded = createInitialSeedData();
+  const initial = createInitialSeedData();
   localDb = {
-    donors: seeded.donors,
-    requests: seeded.requests,
-    messages: seeded.messages,
+    donors: initial.donors,
+    requests: initial.requests,
+    messages: initial.messages,
     admins: [],
   };
   persistLocalDb();
@@ -95,31 +88,6 @@ export async function initializeDatabase(): Promise<{ mode: 'mongodb' | 'local' 
     try {
       await mongoose.connect(env.mongodbUri, { serverSelectionTimeoutMS: 5000 });
       usingMongo = true;
-      const donorCount = await DonorModel.countDocuments();
-      if (donorCount === 0) {
-        const seeded = createInitialSeedData();
-        await DonorModel.insertMany(
-          seeded.donors.map(({ _id: _omit, ...rest }) => ({
-            ...rest,
-            lastDonationDate: rest.lastDonationDate ? new Date(rest.lastDonationDate) : null,
-            createdAt: new Date(rest.createdAt),
-          }))
-        );
-        await BloodRequestModel.insertMany(
-          seeded.requests.map(({ _id: _omit, ...rest }) => ({
-            ...rest,
-            donorId: null,
-            requiredDate: new Date(rest.requiredDate),
-            createdAt: new Date(rest.createdAt),
-          }))
-        );
-        await ContactMessageModel.insertMany(
-          seeded.messages.map(({ _id: _omit, ...rest }) => ({
-            ...rest,
-            createdAt: new Date(rest.createdAt),
-          }))
-        );
-      }
       await syncEnvAdminIfConfigured();
       return { mode: 'mongodb' };
     } catch (err) {
