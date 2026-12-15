@@ -1,4 +1,6 @@
-import axios from 'axios';
+import axios, { type AxiosRequestConfig } from 'axios';
+import { isSupabaseConfigured } from './supabaseClient.ts';
+import { handleSupabaseRequest } from './supabaseApi.ts';
 
 let inMemoryToken: string | null = null;
 
@@ -13,7 +15,7 @@ export function getAuthToken(): string | null {
 const apiBaseUrl =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || '/api';
 
-export const api = axios.create({
+const httpApi = axios.create({
   baseURL: apiBaseUrl,
   timeout: 15000,
   headers: {
@@ -21,14 +23,14 @@ export const api = axios.create({
   },
 });
 
-api.interceptors.request.use((config) => {
+httpApi.interceptors.request.use((config) => {
   if (inMemoryToken) {
     config.headers.Authorization = `Bearer ${inMemoryToken}`;
   }
   return config;
 });
 
-api.interceptors.response.use((response) => {
+httpApi.interceptors.response.use((response) => {
   const contentType = String(response.headers?.['content-type'] || '').toLowerCase();
   if (
     contentType.includes('text/html') ||
@@ -40,6 +42,43 @@ api.interceptors.response.use((response) => {
   }
   return response;
 });
+
+async function dispatchSupabase<T>(
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  url: string,
+  body?: unknown,
+  config?: AxiosRequestConfig
+): Promise<{ data: T }> {
+  const params = (config?.params && typeof config.params === 'object' ? config.params : {}) as Record<
+    string,
+    unknown
+  >;
+  const data = (await handleSupabaseRequest(method, url, body, params)) as T;
+  return { data };
+}
+
+export const api = {
+  get<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<{ data: T }> {
+    if (isSupabaseConfigured) return dispatchSupabase<T>('GET', url, undefined, config);
+    return httpApi.get<T>(url, config);
+  },
+  post<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<{ data: T }> {
+    if (isSupabaseConfigured) return dispatchSupabase<T>('POST', url, data, config);
+    return httpApi.post<T>(url, data, config);
+  },
+  put<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<{ data: T }> {
+    if (isSupabaseConfigured) return dispatchSupabase<T>('PUT', url, data, config);
+    return httpApi.put<T>(url, data, config);
+  },
+  patch<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<{ data: T }> {
+    if (isSupabaseConfigured) return dispatchSupabase<T>('PATCH', url, data, config);
+    return httpApi.patch<T>(url, data, config);
+  },
+  delete<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<{ data: T }> {
+    if (isSupabaseConfigured) return dispatchSupabase<T>('DELETE', url, undefined, config);
+    return httpApi.delete<T>(url, config);
+  },
+};
 
 export function extractApiError(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
   if (axios.isAxiosError(err)) {
