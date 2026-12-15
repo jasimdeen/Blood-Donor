@@ -122,7 +122,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (isSupabaseConfigured && supabase) {
-      const channel = supabase
+      const client = supabase;
+      const channel = client
         .channel('uyirblood-admin-alerts')
         .on(
           'postgres_changes',
@@ -147,7 +148,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
 
       return () => {
-        void supabase.removeChannel(channel);
+        void client.removeChannel(channel);
         setSocketConnected(false);
       };
     }

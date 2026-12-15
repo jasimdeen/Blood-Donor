@@ -58,23 +58,28 @@ async function dispatchSupabase<T>(
 }
 
 export const api = {
-  get<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<{ data: T }> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  get<T = any>(url: string, config?: AxiosRequestConfig): Promise<{ data: T }> {
     if (isSupabaseConfigured) return dispatchSupabase<T>('GET', url, undefined, config);
     return httpApi.get<T>(url, config);
   },
-  post<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<{ data: T }> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  post<T = any>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<{ data: T }> {
     if (isSupabaseConfigured) return dispatchSupabase<T>('POST', url, data, config);
     return httpApi.post<T>(url, data, config);
   },
-  put<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<{ data: T }> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  put<T = any>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<{ data: T }> {
     if (isSupabaseConfigured) return dispatchSupabase<T>('PUT', url, data, config);
     return httpApi.put<T>(url, data, config);
   },
-  patch<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<{ data: T }> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  patch<T = any>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<{ data: T }> {
     if (isSupabaseConfigured) return dispatchSupabase<T>('PATCH', url, data, config);
     return httpApi.patch<T>(url, data, config);
   },
-  delete<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<{ data: T }> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  delete<T = any>(url: string, config?: AxiosRequestConfig): Promise<{ data: T }> {
     if (isSupabaseConfigured) return dispatchSupabase<T>('DELETE', url, undefined, config);
     return httpApi.delete<T>(url, config);
   },
