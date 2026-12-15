@@ -3,6 +3,8 @@ import type { Socket } from 'socket.io-client';
 import type { AdminProfile, BloodRequestRecord, ContactMessageRecord } from '../../shared/types.ts';
 import { setAuthToken } from '../services/api.ts';
 import { createAdminSocket } from '../services/socket.ts';
+import { isSupabaseConfigured, supabase } from '../services/supabaseClient.ts';
+import { mapDbRequestRow } from '../services/supabaseApi.ts';
 
 interface AuthContextValue {
   token: string | null;
@@ -47,12 +49,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       socketRef.current.disconnect();
       socketRef.current = null;
     }
+    if (isSupabaseConfigured && supabase) {
+      void supabase.auth.signOut();
+    }
     setAuthToken(null);
     setToken(null);
     setAdmin(null);
     setSocketConnected(false);
     setLiveRequests([]);
     setLiveMessageCount(0);
+  }, []);
+
+  // Restore active Supabase admin session on reload when configured
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let active = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      const session = data.session;
+      const user = session?.user;
+      if (session && user && user.app_metadata?.role === 'admin') {
+        const profile: AdminProfile = {
+          _id: user.id,
+          name:
+            typeof user.user_metadata?.name === 'string' && user.user_metadata.name.trim()
+              ? user.user_metadata.name
+              : 'Regional Coordinator',
+          email: user.email || '',
+          role: 'admin',
+        };
+        setAuthToken(session.access_token);
+        setToken(session.access_token);
+        setAdmin(profile);
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (!session?.user || session.user.app_metadata?.role !== 'admin') {
+        setAuthToken(null);
+        setToken(null);
+        setAdmin(null);
+      } else {
+        setAuthToken(session.access_token);
+        setToken(session.access_token);
+      }
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   const dismissLiveRequest = useCallback((id: string) => {
@@ -71,6 +119,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setSocketConnected(false);
       return;
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      const client = supabase;
+      const channel = client
+        .channel('uyirblood-admin-alerts')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'blood_requests' },
+          (payload) => {
+            const incoming = mapDbRequestRow(payload.new as Parameters<typeof mapDbRequestRow>[0]);
+            setLiveRequests((prev) => {
+              if (prev.some((r) => r._id === incoming._id)) return prev;
+              return [incoming, ...prev].slice(0, 5);
+            });
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'contact_messages' },
+          () => {
+            setLiveMessageCount((prev) => prev + 1);
+          }
+        )
+        .subscribe((status) => {
+          setSocketConnected(status === 'SUBSCRIBED');
+        });
+
+      return () => {
+        void client.removeChannel(channel);
+        setSocketConnected(false);
+      };
     }
 
     const socket = createAdminSocket(token);
