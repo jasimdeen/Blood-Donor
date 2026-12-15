@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Droplets, HeartHandshake, Home, Menu, Search, X } from 'lucide-react';
+import { Droplets, HeartHandshake, Home, Menu, MessageCircle, Search, X } from 'lucide-react';
+import { COORDINATION_CONTACT } from '../../shared/constants.ts';
 
 const DESKTOP_NAV = [
-  { to: '/find-donors', label: 'Find Donors' },
-  { to: '/become-donor', label: 'Become a Donor' },
-  { to: '/compatibility', label: 'Compatibility' },
-  { to: '/about', label: 'About' },
-  { to: '/contact', label: 'Contact' },
+  { to: '/', label: 'Home', end: true },
+  { to: '/about', label: 'About', end: false },
+  { to: '/find-donors', label: 'Find Donors', end: false },
+  { to: '/become-donor', label: 'Become a Donor', end: false },
+  { to: '/compatibility', label: 'Compatibility', end: false },
+  { to: '/contact', label: 'Contact', end: false },
 ];
 
 const SECONDARY_LINKS = [
@@ -42,6 +44,7 @@ export function PublicLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
+                end={item.end}
                 className={({ isActive }) =>
                   `whitespace-nowrap shrink-0 transition-colors py-1 border-b-2 ${
                     isActive
@@ -211,6 +214,17 @@ export function PublicLayout() {
                     Contact Desk
                   </Link>
                 </li>
+                <li>
+                  <a
+                    href={COORDINATION_CONTACT.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-emerald-700 hover:text-emerald-800 font-medium transition-colors"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    WhatsApp Direct
+                  </a>
+                </li>
               </ul>
             </div>
 
@@ -242,6 +256,18 @@ export function PublicLayout() {
           </div>
         </div>
       </footer>
+
+      {/* Floating WhatsApp Direct Button */}
+      <a
+        href={COORDINATION_CONTACT.whatsappUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat on WhatsApp directly"
+        className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-40 inline-flex items-center gap-2 px-4 py-3 min-h-[44px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+      >
+        <MessageCircle className="w-5 h-5 shrink-0" />
+        <span className="hidden sm:inline">WhatsApp Direct</span>
+      </a>
 
       {/* Mobile Fixed Bottom Tab Bar (56px height — header 56px + bottom bar 56px = 112px, keeping mobile sticky height compact) */}
       <nav

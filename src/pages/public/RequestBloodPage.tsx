@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import {
   BLOOD_GROUPS,
+  BLOOD_GROUP_LABELS,
   DISTRICT_LIST,
   TAMIL_NADU_DISTRICTS,
   URGENCY_LEVELS,
@@ -200,7 +201,7 @@ export function RequestBloodPage() {
                 >
                   {BLOOD_GROUPS.map((bg) => (
                     <option key={bg} value={bg}>
-                      {bg}
+                      {BLOOD_GROUP_LABELS[bg]}
                     </option>
                   ))}
                 </select>

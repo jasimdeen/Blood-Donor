@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AdminLayout } from './components/AdminLayout.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { ProtectedRoute } from './components/ProtectedRoute.tsx';
 import { PublicLayout } from './components/PublicLayout.tsx';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage.tsx';
@@ -31,7 +32,7 @@ function ScrollToTop() {
 
 export default function App() {
   return (
-    <>
+    <ErrorBoundary>
       <ScrollToTop />
       <Routes>
         {/* Public Pages */}
@@ -64,6 +65,6 @@ export default function App() {
           </Route>
         </Route>
       </Routes>
-    </>
+    </ErrorBoundary>
   );
 }

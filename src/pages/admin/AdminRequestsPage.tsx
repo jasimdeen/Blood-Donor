@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Eye, PhoneCall, Search, Trash2, X } from 'lucide-react';
 import {
   BLOOD_GROUPS,
+  BLOOD_GROUP_LABELS,
   REQUEST_STATUSES,
   URGENCY_LEVELS,
   type RequestStatus,
@@ -165,7 +166,7 @@ export function AdminRequestsPage() {
           <option value="">All Blood Groups</option>
           {BLOOD_GROUPS.map((bg) => (
             <option key={bg} value={bg}>
-              {bg}
+              {BLOOD_GROUP_LABELS[bg]}
             </option>
           ))}
         </select>

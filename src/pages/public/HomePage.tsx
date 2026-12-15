@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, PhoneCall } from 'lucide-react';
-import { BLOOD_GROUPS, EMERGENCY_HELPLINES } from '../../../shared/constants.ts';
+import { BLOOD_GROUPS, BLOOD_GROUP_LABELS, EMERGENCY_HELPLINES } from '../../../shared/constants.ts';
 import type { PublicStats } from '../../../shared/types.ts';
 import { SafeImage } from '../../components/SafeImage.tsx';
 import { api } from '../../services/api.ts';
@@ -53,7 +53,9 @@ export function HomePage() {
     api
       .get<PublicStats>('/stats')
       .then((res) => {
-        if (active) setStats(res.data);
+        if (active && res.data && typeof res.data === 'object' && 'bloodGroupCounts' in res.data) {
+          setStats(res.data);
+        }
       })
       .catch(() => {
         // Keep clean fallback state if request fails
@@ -172,25 +174,32 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
           {BLOOD_GROUPS.map((group) => {
-            const count = stats?.bloodGroupCounts[group] ?? 0;
+            const count = stats?.bloodGroupCounts?.[group] ?? 0;
+            const subtitle =
+              group === 'Oh+'
+                ? 'Bombay +'
+                : group === 'Oh-'
+                  ? 'Bombay -'
+                  : 'View donors';
             return (
               <Link
                 key={group}
                 to={`/find-donors?bloodGroup=${encodeURIComponent(group)}`}
-                className="group bg-white border border-zinc-200 hover:border-red-300 rounded-xl p-5 flex items-center justify-between transition-colors"
+                title={BLOOD_GROUP_LABELS[group]}
+                className="group bg-white border border-zinc-200 hover:border-red-300 rounded-xl p-4 sm:p-5 flex items-center justify-between transition-colors"
               >
                 <div>
-                  <span className="font-display text-2xl sm:text-3xl font-bold text-red-700">
+                  <span className="font-display text-xl sm:text-2xl font-bold text-red-700">
                     {group}
                   </span>
                   <p className="mt-1 text-xs text-zinc-500 group-hover:text-zinc-700">
-                    View donors
+                    {subtitle}
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="font-mono tabular-nums text-2xl font-semibold text-zinc-950">
+                  <span className="font-mono tabular-nums text-xl sm:text-2xl font-semibold text-zinc-950">
                     {loadingStats ? '—' : count}
                   </span>
                   <p className="text-xs text-zinc-500">

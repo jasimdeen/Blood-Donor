@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BLOOD_COMPATIBILITY_CHART, type BloodGroup } from '../../../shared/constants.ts';
+import {
+  BLOOD_COMPATIBILITY_CHART,
+  BLOOD_GROUP_LABELS,
+  type BloodGroup,
+} from '../../../shared/constants.ts';
 
 const ELIGIBILITY_RULES = [
   { rule: 'Age Range', detail: '18 to 65 years old (first-time donors under 60).' },
@@ -66,15 +70,16 @@ export function CompatibilityPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-9 gap-2">
           {BLOOD_COMPATIBILITY_CHART.map((row) => {
             const isSelected = row.bloodGroup === selectedGroup;
             return (
               <button
                 key={row.bloodGroup}
                 type="button"
+                title={BLOOD_GROUP_LABELS[row.bloodGroup]}
                 onClick={() => setSelectedGroup(row.bloodGroup)}
-                className={`py-3 min-h-[48px] font-display text-base font-bold rounded-lg border transition-colors ${
+                className={`py-3 min-h-[48px] font-display text-sm sm:text-base font-bold rounded-lg border transition-colors ${
                   isSelected
                     ? 'bg-red-700 text-white border-red-700'
                     : 'bg-zinc-50 text-zinc-900 border-zinc-200 hover:border-red-300'
@@ -132,8 +137,8 @@ export function CompatibilityPage() {
             <tbody className="divide-y divide-zinc-100">
               {BLOOD_COMPATIBILITY_CHART.map((row) => (
                 <tr key={row.bloodGroup} className="hover:bg-zinc-50/70">
-                  <td className="py-3.5 px-4 font-display font-bold text-red-700">
-                    {row.bloodGroup}
+                  <td className="py-3.5 px-4 font-display font-bold text-red-700 whitespace-nowrap">
+                    {BLOOD_GROUP_LABELS[row.bloodGroup]}
                   </td>
                   <td className="py-3.5 px-4 font-mono text-xs sm:text-sm text-zinc-800">
                     {row.canDonateTo.join(', ')}
@@ -149,6 +154,14 @@ export function CompatibilityPage() {
             </tbody>
           </table>
         </div>
+        <p className="text-xs text-zinc-500 leading-relaxed">
+          Note: Individuals with the rare Bombay phenotype (<span className="font-mono font-semibold text-zinc-700">Oh+</span> /{' '}
+          <span className="font-mono font-semibold text-zinc-700">Oh-</span>) lack the H antigen and can only safely receive
+          matched Bombay (<span className="font-mono font-semibold text-zinc-700">Oh</span>) blood. Subgroups{' '}
+          <span className="font-mono font-semibold text-zinc-700">A2</span> and{' '}
+          <span className="font-mono font-semibold text-zinc-700">A2B</span> are matched conservatively to protect recipients with
+          anti-A1 antibodies.
+        </p>
       </section>
 
       {/* Eligibility & Benefits */}
