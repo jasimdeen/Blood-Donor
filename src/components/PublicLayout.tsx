@@ -5,10 +5,10 @@ import { COORDINATION_CONTACT } from '../../shared/constants.ts';
 
 const DESKTOP_NAV = [
   { to: '/', label: 'Home', end: true },
+  { to: '/about', label: 'About', end: false },
   { to: '/find-donors', label: 'Find Donors', end: false },
   { to: '/become-donor', label: 'Become a Donor', end: false },
   { to: '/compatibility', label: 'Compatibility', end: false },
-  { to: '/about', label: 'About', end: false },
   { to: '/contact', label: 'Contact', end: false },
 ];
 
