@@ -16,7 +16,7 @@ const SECONDARY_LINKS = [
   { to: '/faq', label: 'FAQ' },
   { to: '/privacy', label: 'Privacy Policy' },
   { to: '/terms', label: 'Terms of Use' },
-  { to: '/admin/login', label: 'Admin Portal' },
+  { to: '/admin/dashboard', label: 'Admin Portal' },
 ];
 
 export function PublicLayout() {
@@ -235,7 +235,7 @@ export function PublicLayout() {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/admin/login" className="hover:text-red-700 font-medium transition-colors">
+                  <Link to="/admin/dashboard" className="hover:text-red-700 font-medium transition-colors">
                     Admin Portal
                   </Link>
                 </li>
