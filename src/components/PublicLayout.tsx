@@ -101,13 +101,6 @@ export function PublicLayout() {
                 </button>
               </div>
               <nav className="mt-4 flex flex-col gap-1">
-                <Link
-                  to="/"
-                  onClick={() => setDrawerOpen(false)}
-                  className="px-3 py-3 rounded-lg text-sm font-medium text-zinc-800 hover:bg-zinc-100"
-                >
-                  Home
-                </Link>
                 {DESKTOP_NAV.map((item) => (
                   <Link
                     key={item.to}
