@@ -3,10 +3,11 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   BellRing,
   ClipboardList,
-  ExternalLink,
   LayoutDashboard,
+  LogOut,
   Mail,
   Menu,
+  UserCog,
   Users,
   X,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ const ADMIN_NAV = [
   { to: '/admin/requests', label: 'Blood Requests', icon: ClipboardList },
   { to: '/admin/donors', label: 'Donors Directory', icon: Users },
   { to: '/admin/messages', label: 'Messages', icon: Mail },
+  { to: '/admin/profile', label: 'Profile & Password', icon: UserCog },
 ];
 
 export function AdminLayout() {
@@ -25,6 +27,7 @@ export function AdminLayout() {
     socketConnected,
     liveRequests,
     liveMessageCount,
+    logout,
     dismissLiveRequest,
     clearLiveMessageCount,
   } = useAuth();
@@ -34,6 +37,11 @@ export function AdminLayout() {
 
   const currentSection =
     ADMIN_NAV.find((item) => location.pathname.startsWith(item.to))?.label || 'Admin';
+
+  function handleLogout() {
+    logout();
+    navigate('/admin/login', { replace: true });
+  }
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 flex">
@@ -86,11 +94,18 @@ export function AdminLayout() {
           <div className="flex items-center justify-between gap-2">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-950 transition-colors"
+              className="text-xs font-medium text-zinc-600 hover:text-zinc-950 transition-colors"
             >
-              <ExternalLink className="w-3.5 h-3.5" />
               Public Site
             </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 hover:text-red-800"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sign Out
+            </button>
           </div>
         </div>
       </aside>
@@ -140,14 +155,17 @@ export function AdminLayout() {
               })}
             </nav>
             <div className="p-4 border-t border-zinc-200 flex items-center justify-between">
-              <Link
-                to="/"
-                onClick={() => setSidebarOpen(false)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
+              <Link to="/" className="text-xs font-medium text-zinc-600">
                 Public Site
               </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Sign Out
+              </button>
             </div>
           </aside>
         </div>
@@ -184,12 +202,13 @@ export function AdminLayout() {
               />
               <span>{socketConnected ? 'Live Alerts Active' : 'Reconnecting'}</span>
             </div>
-            <Link
-              to="/"
+            <button
+              type="button"
+              onClick={handleLogout}
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-700 border border-zinc-200 hover:bg-zinc-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
-              Public Site
-            </Link>
+              Sign Out
+            </button>
           </div>
         </header>
 

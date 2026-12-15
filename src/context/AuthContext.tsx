@@ -22,16 +22,9 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const DEFAULT_ADMIN: AdminProfile = {
-  _id: 'coordinator',
-  name: 'Regional Coordinator',
-  email: 'deenbuhari950@gmail.com',
-  role: 'admin',
-};
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
-  const [admin, setAdmin] = useState<AdminProfile | null>(DEFAULT_ADMIN);
+  const [admin, setAdmin] = useState<AdminProfile | null>(null);
   const [socketConnected, setSocketConnected] = useState(false);
   const [liveRequests, setLiveRequests] = useState<BloodRequestRecord[]>([]);
   const [liveMessageCount, setLiveMessageCount] = useState(0);
@@ -56,12 +49,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       socketRef.current.disconnect();
       socketRef.current = null;
     }
+    if (isSupabaseConfigured && supabase) {
+      void supabase.auth.signOut();
+    }
     setAuthToken(null);
     setToken(null);
-    setAdmin(DEFAULT_ADMIN);
+    setAdmin(null);
     setSocketConnected(false);
     setLiveRequests([]);
     setLiveMessageCount(0);
+  }, []);
+
+  // Restore active Supabase admin session on reload when configured
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let active = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      const session = data.session;
+      const user = session?.user;
+      if (session && user && user.app_metadata?.role === 'admin') {
+        const profile: AdminProfile = {
+          _id: user.id,
+          name:
+            typeof user.user_metadata?.name === 'string' && user.user_metadata.name.trim()
+              ? user.user_metadata.name
+              : 'Regional Coordinator',
+          email: user.email || '',
+          role: 'admin',
+        };
+        setAuthToken(session.access_token);
+        setToken(session.access_token);
+        setAdmin(profile);
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (!session?.user || session.user.app_metadata?.role !== 'admin') {
+        setAuthToken(null);
+        setToken(null);
+        setAdmin(null);
+      } else {
+        setAuthToken(session.access_token);
+        setToken(session.access_token);
+      }
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   const dismissLiveRequest = useCallback((id: string) => {
@@ -73,6 +112,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!token) {
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+        socketRef.current = null;
+      }
+      setSocketConnected(false);
+      return;
+    }
+
     if (isSupabaseConfigured && supabase) {
       const client = supabase;
       const channel = client
@@ -105,15 +153,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
     }
 
-    if (!token) {
-      if (socketRef.current) {
-        socketRef.current.disconnect();
-        socketRef.current = null;
-      }
-      setSocketConnected(false);
-      return;
-    }
-
     const socket = createAdminSocket(token);
     socketRef.current = socket;
 
@@ -144,7 +183,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         token,
         admin,
-        isAuthenticated: true,
+        isAuthenticated: Boolean(token && admin),
         socketConnected,
         liveRequests,
         liveMessageCount,

@@ -6,7 +6,9 @@ import { ProtectedRoute } from './components/ProtectedRoute.tsx';
 import { PublicLayout } from './components/PublicLayout.tsx';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage.tsx';
 import { AdminDonorsPage } from './pages/admin/AdminDonorsPage.tsx';
+import { AdminLoginPage } from './pages/admin/AdminLoginPage.tsx';
 import { AdminMessagesPage } from './pages/admin/AdminMessagesPage.tsx';
+import { AdminProfilePage } from './pages/admin/AdminProfilePage.tsx';
 import { AdminRequestsPage } from './pages/admin/AdminRequestsPage.tsx';
 import { AboutPage } from './pages/public/AboutPage.tsx';
 import { BecomeDonorPage } from './pages/public/BecomeDonorPage.tsx';
@@ -48,10 +50,10 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
-        {/* Redirect legacy /admin/login directly to Admin Dashboard */}
-        <Route path="/admin/login" element={<Navigate to="/admin/dashboard" replace />} />
+        {/* Admin Auth */}
+        <Route path="/admin/login" element={<AdminLoginPage />} />
 
-        {/* Admin Panel (direct access) */}
+        {/* Protected Admin Panel */}
         <Route path="/admin" element={<ProtectedRoute />}>
           <Route element={<AdminLayout />}>
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
@@ -59,7 +61,7 @@ export default function App() {
             <Route path="requests" element={<AdminRequestsPage />} />
             <Route path="donors" element={<AdminDonorsPage />} />
             <Route path="messages" element={<AdminMessagesPage />} />
-            <Route path="profile" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="profile" element={<AdminProfilePage />} />
           </Route>
         </Route>
       </Routes>
