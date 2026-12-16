@@ -12,6 +12,8 @@ import {
 } from '../../../shared/constants.ts';
 import type { PublicDonor } from '../../../shared/types.ts';
 import { api, extractApiError } from '../../services/api.ts';
+import { hasAuthenticatedUser } from '../../services/userAuth.ts';
+import { UserAuthModal } from '../../components/UserAuthModal.tsx';
 
 export function BecomeDonorPage() {
   const [name, setName] = useState('');
@@ -30,6 +32,7 @@ export function BecomeDonorPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [registeredDonor, setRegisteredDonor] = useState<PublicDonor | null>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const areaOptions = useMemo(() => TAMIL_NADU_DISTRICTS[district] || [], [district]);
   const today = new Date().toISOString().slice(0, 10);
@@ -39,6 +42,30 @@ export function BecomeDonorPage() {
     const list = TAMIL_NADU_DISTRICTS[nextDistrict] || [];
     setArea(list[0] || '__other__');
     setCustomArea('');
+  }
+
+  async function executeSubmit(parsedAge: number, finalArea: string) {
+    setSubmitting(true);
+    try {
+      const { data } = await api.post<{ donor: PublicDonor }>('/donors', {
+        name: name.trim(),
+        age: parsedAge,
+        gender,
+        bloodGroup,
+        mobile: mobile.trim(),
+        email: email.trim() || undefined,
+        area: finalArea,
+        district,
+        lastDonationDate: lastDonationDate || null,
+        isAvailable,
+        consent: true,
+      });
+      setRegisteredDonor(data.donor);
+    } catch (err) {
+      setError(extractApiError(err, 'Registration failed. Please check your details.'));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -64,27 +91,13 @@ export function BecomeDonorPage() {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const { data } = await api.post<{ donor: PublicDonor }>('/donors', {
-        name: name.trim(),
-        age: parsedAge,
-        gender,
-        bloodGroup,
-        mobile: mobile.trim(),
-        email: email.trim() || undefined,
-        area: finalArea,
-        district,
-        lastDonationDate: lastDonationDate || null,
-        isAvailable,
-        consent: true,
-      });
-      setRegisteredDonor(data.donor);
-    } catch (err) {
-      setError(extractApiError(err, 'Registration failed. Please check your details.'));
-    } finally {
-      setSubmitting(false);
+    const signedIn = await hasAuthenticatedUser();
+    if (!signedIn) {
+      setShowAuthModal(true);
+      return;
     }
+
+    await executeSubmit(parsedAge, finalArea);
   }
 
   if (registeredDonor) {
@@ -358,6 +371,22 @@ export function BecomeDonorPage() {
           </form>
         </div>
       </div>
+
+      {showAuthModal && (
+        <UserAuthModal
+          isOpen
+          actionLabel="complete donor registration"
+          defaultName={name.trim()}
+          defaultEmail={email.trim()}
+          defaultMobile={mobile.trim()}
+          onClose={() => setShowAuthModal(false)}
+          onAuthenticated={() => {
+            setShowAuthModal(false);
+            const finalArea = area === '__other__' ? customArea.trim() : area;
+            void executeSubmit(Number(age), finalArea);
+          }}
+        />
+      )}
     </div>
   );
 }

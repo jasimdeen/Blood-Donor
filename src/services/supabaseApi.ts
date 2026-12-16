@@ -325,11 +325,12 @@ export async function handleSupabaseRequest(
     return callAdminAuthFunction('GET');
   }
 
-  if (method === 'POST' && cleanUrl === '/admin/auth/setup') {
+  if (method === 'POST' && (cleanUrl === '/admin/auth/setup' || cleanUrl === '/admin/auth/register')) {
     const name = String(payload.name || '').trim();
     const email = String(payload.email || '').trim().toLowerCase();
     const password = String(payload.password || '');
-    await callAdminAuthFunction('POST', { name, email, password });
+    const inviteCode = typeof payload.inviteCode === 'string' ? payload.inviteCode.trim() : '';
+    await callAdminAuthFunction('POST', { name, email, password, inviteCode });
 
     const { data: authData, error: signInErr } = await client.auth.signInWithPassword({
       email,

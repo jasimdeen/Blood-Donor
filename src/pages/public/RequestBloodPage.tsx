@@ -11,6 +11,8 @@ import {
   type UrgencyLevel,
 } from '../../../shared/constants.ts';
 import { api, extractApiError } from '../../services/api.ts';
+import { hasAuthenticatedUser } from '../../services/userAuth.ts';
+import { UserAuthModal } from '../../components/UserAuthModal.tsx';
 
 export function RequestBloodPage() {
   const today = new Date().toISOString().slice(0, 10);
@@ -31,6 +33,7 @@ export function RequestBloodPage() {
   const [confirmation, setConfirmation] = useState<{ requestId: string; message: string } | null>(
     null
   );
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const areaOptions = useMemo(() => TAMIL_NADU_DISTRICTS[district] || [], [district]);
 
@@ -41,20 +44,7 @@ export function RequestBloodPage() {
     setCustomArea('');
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-
-    if (!/^[6-9]\d{9}$/.test(mobile.trim())) {
-      setError('Enter a valid 10-digit Indian mobile number starting with 6–9.');
-      return;
-    }
-    const finalArea = area === '__other__' ? customArea.trim() : area;
-    if (finalArea.length < 2) {
-      setError('Select or enter the area/town of the hospital.');
-      return;
-    }
-
+  async function executeSubmit(finalArea: string) {
     setSubmitting(true);
     try {
       const { data } = await api.post<{ requestId: string; message: string }>('/requests', {
@@ -75,6 +65,29 @@ export function RequestBloodPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+
+    if (!/^[6-9]\d{9}$/.test(mobile.trim())) {
+      setError('Enter a valid 10-digit Indian mobile number starting with 6–9.');
+      return;
+    }
+    const finalArea = area === '__other__' ? customArea.trim() : area;
+    if (finalArea.length < 2) {
+      setError('Select or enter the area/town of the hospital.');
+      return;
+    }
+
+    const signedIn = await hasAuthenticatedUser();
+    if (!signedIn) {
+      setShowAuthModal(true);
+      return;
+    }
+
+    await executeSubmit(finalArea);
   }
 
   if (confirmation) {
@@ -351,6 +364,21 @@ export function RequestBloodPage() {
           </form>
         </div>
       </div>
+
+      {showAuthModal && (
+        <UserAuthModal
+          isOpen
+          actionLabel="submit your blood request"
+          defaultName={receiverName.trim()}
+          defaultMobile={mobile.trim()}
+          onClose={() => setShowAuthModal(false)}
+          onAuthenticated={() => {
+            setShowAuthModal(false);
+            const finalArea = area === '__other__' ? customArea.trim() : area;
+            void executeSubmit(finalArea);
+          }}
+        />
+      )}
     </div>
   );
 }

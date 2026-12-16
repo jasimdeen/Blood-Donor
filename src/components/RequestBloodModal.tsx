@@ -3,6 +3,8 @@ import { CheckCircle2, X } from 'lucide-react';
 import { URGENCY_LEVELS, type UrgencyLevel } from '../../shared/constants.ts';
 import type { PublicDonor } from '../../shared/types.ts';
 import { api, extractApiError } from '../services/api.ts';
+import { hasAuthenticatedUser } from '../services/userAuth.ts';
+import { UserAuthModal } from './UserAuthModal.tsx';
 
 interface RequestBloodModalProps {
   donor: PublicDonor;
@@ -21,16 +23,9 @@ export function RequestBloodModal({ donor, onClose }: RequestBloodModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-
-    if (!/^[6-9]\d{9}$/.test(mobile.trim())) {
-      setError('Enter a valid 10-digit Indian mobile number starting with 6–9.');
-      return;
-    }
-
+  async function executeSubmit() {
     setSubmitting(true);
     try {
       const { data } = await api.post('/requests', {
@@ -54,6 +49,24 @@ export function RequestBloodModal({ donor, onClose }: RequestBloodModalProps) {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+
+    if (!/^[6-9]\d{9}$/.test(mobile.trim())) {
+      setError('Enter a valid 10-digit Indian mobile number starting with 6–9.');
+      return;
+    }
+
+    const signedIn = await hasAuthenticatedUser();
+    if (!signedIn) {
+      setShowAuthModal(true);
+      return;
+    }
+
+    await executeSubmit();
   }
 
   return (
@@ -239,6 +252,20 @@ export function RequestBloodModal({ donor, onClose }: RequestBloodModalProps) {
           )}
         </div>
       </div>
+
+      {showAuthModal && (
+        <UserAuthModal
+          isOpen
+          actionLabel="submit your blood request"
+          defaultName={receiverName.trim()}
+          defaultMobile={mobile.trim()}
+          onClose={() => setShowAuthModal(false)}
+          onAuthenticated={() => {
+            setShowAuthModal(false);
+            void executeSubmit();
+          }}
+        />
+      )}
     </div>
   );
 }
