@@ -58,8 +58,14 @@ export function PublicLayout() {
             ))}
           </nav>
 
-          {/* Zone 3: Single primary action button (desktop) / menu trigger (mobile) */}
+          {/* Zone 3: Primary action buttons (desktop) / menu trigger (mobile) */}
           <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to="/admin/login"
+              className="hidden md:inline-flex items-center justify-center px-3.5 py-2 min-h-[40px] text-sm font-medium text-zinc-700 hover:text-zinc-950 border border-zinc-300 hover:bg-zinc-50 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+            >
+              Admin
+            </Link>
             <Link
               to="/request-blood"
               className="hidden sm:inline-flex items-center justify-center px-4 py-2 min-h-[40px] text-sm font-semibold text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"

@@ -4,6 +4,7 @@ import { ShieldCheck } from 'lucide-react';
 import type { AdminProfile } from '../../../shared/types.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { api, extractApiError } from '../../services/api.ts';
+import { isSupabaseConfigured, supabase } from '../../services/supabaseClient.ts';
 
 interface AuthStatusResponse {
   initialized: boolean;
@@ -31,6 +32,8 @@ export function AdminLoginPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [resetMode, setResetMode] = useState(false);
+  const [resetMessage, setResetMessage] = useState('');
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -95,6 +98,27 @@ export function AdminLoginPage() {
       navigate('/admin/dashboard', { replace: true });
     } catch (err) {
       setError(extractApiError(err, 'Could not complete admin account setup.'));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handlePasswordReset(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setResetMessage('');
+    if (!supabase) return;
+    setSubmitting(true);
+    try {
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/admin/profile`,
+      });
+      if (resetErr) throw new Error(resetErr.message);
+      setResetMessage(
+        'If an admin account exists for that email, a password reset link has been sent.'
+      );
+    } catch (err) {
+      setError(extractApiError(err, 'Could not send password reset email.'));
     } finally {
       setSubmitting(false);
     }
@@ -202,6 +226,65 @@ export function AdminLoginPage() {
                 {submitting ? 'Creating Admin Account...' : 'Claim Admin Account & Sign In'}
               </button>
             </form>
+          ) : resetMode && isSupabaseConfigured ? (
+            <form onSubmit={handlePasswordReset} className="space-y-4">
+              <div>
+                <h1 className="font-display text-xl font-bold text-zinc-950">Reset Admin Password</h1>
+                <p className="text-xs text-zinc-600 mt-0.5">
+                  Enter your coordinator email address to receive a password reset link.
+                </p>
+              </div>
+
+              {error && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800"
+                >
+                  {error}
+                </div>
+              )}
+
+              {resetMessage && (
+                <div className="p-3 rounded-lg bg-green-50 border border-green-200 text-sm text-green-800">
+                  {resetMessage}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium text-zinc-800 mb-1.5">
+                  Admin Email Address
+                </label>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@uyirblood.org.in"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-red-700"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-3 min-h-[48px] bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
+              >
+                {submitting ? 'Sending Reset Link...' : 'Send Password Reset Link'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode(false);
+                  setError('');
+                  setResetMessage('');
+                }}
+                className="w-full text-xs font-medium text-zinc-600 hover:text-zinc-900 underline"
+              >
+                Back to Admin Sign In
+              </button>
+            </form>
           ) : (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
@@ -236,7 +319,22 @@ export function AdminLoginPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-zinc-800 mb-1.5">Password</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-sm font-medium text-zinc-800">Password</label>
+                  {isSupabaseConfigured && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetMode(true);
+                        setError('');
+                        setResetMessage('');
+                      }}
+                      className="text-xs font-medium text-red-700 hover:text-red-800"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
                 <input
                   type="password"
                   required
