@@ -9,6 +9,7 @@ import { isSupabaseConfigured, supabase } from '../../services/supabaseClient.ts
 interface AuthStatusResponse {
   initialized: boolean;
   envConfigured: boolean;
+  inviteCodeConfigured?: boolean;
 }
 
 interface AuthResponse {
@@ -25,11 +26,14 @@ export function AdminLoginPage() {
 
   const [checkingStatus, setCheckingStatus] = useState(true);
   const [initialized, setInitialized] = useState(true);
+  const [inviteCodeConfigured, setInviteCodeConfigured] = useState(true);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [resetMode, setResetMode] = useState(false);
@@ -44,7 +48,10 @@ export function AdminLoginPage() {
     api
       .get<AuthStatusResponse>('/admin/auth/status')
       .then((res) => {
-        if (active) setInitialized(res.data.initialized);
+        if (active) {
+          setInitialized(res.data.initialized);
+          setInviteCodeConfigured(res.data.inviteCodeConfigured ?? true);
+        }
       })
       .catch(() => {
         if (active) setInitialized(true);
@@ -89,15 +96,17 @@ export function AdminLoginPage() {
 
     setSubmitting(true);
     try {
-      const { data } = await api.post<AuthResponse>('/admin/auth/setup', {
+      const endpoint = initialized ? '/admin/auth/register' : '/admin/auth/setup';
+      const { data } = await api.post<AuthResponse>(endpoint, {
         name: name.trim(),
         email: email.trim(),
         password,
+        inviteCode: inviteCode.trim(),
       });
       setSession(data.token, data.admin);
       navigate('/admin/dashboard', { replace: true });
     } catch (err) {
-      setError(extractApiError(err, 'Could not complete admin account setup.'));
+      setError(extractApiError(err, 'Could not complete admin account registration.'));
     } finally {
       setSubmitting(false);
     }
@@ -286,72 +295,219 @@ export function AdminLoginPage() {
               </button>
             </form>
           ) : (
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <h1 className="font-display text-xl font-bold text-zinc-950">Admin Sign In</h1>
-                <p className="text-xs text-zinc-600 mt-0.5">
-                  Access blood requests, unmasked donor numbers, and verification tools.
-                </p>
-              </div>
-
-              {error && (
-                <div
-                  role="alert"
-                  className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800"
-                >
-                  {error}
+            <form
+              onSubmit={authMode === 'register' && isSupabaseConfigured ? handleSetup : handleLogin}
+              className="space-y-4"
+            >
+              {isSupabaseConfigured && (
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-zinc-100 border border-zinc-200">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('login');
+                      setError('');
+                    }}
+                    className={`py-2 text-xs font-semibold rounded-md transition-colors ${
+                      authMode === 'login'
+                        ? 'bg-white text-zinc-950 shadow-xs'
+                        : 'text-zinc-600 hover:text-zinc-900'
+                    }`}
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('register');
+                      setError('');
+                    }}
+                    className={`py-2 text-xs font-semibold rounded-md transition-colors ${
+                      authMode === 'register'
+                        ? 'bg-white text-zinc-950 shadow-xs'
+                        : 'text-zinc-600 hover:text-zinc-900'
+                    }`}
+                  >
+                    Register Admin
+                  </button>
                 </div>
               )}
 
-              <div>
-                <label className="block text-sm font-medium text-zinc-800 mb-1.5">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@uyirblood.org.in"
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-red-700"
-                />
-              </div>
+              {authMode === 'register' && isSupabaseConfigured ? (
+                <>
+                  <div>
+                    <h1 className="font-display text-xl font-bold text-zinc-950">
+                      Register Coordinator Account
+                    </h1>
+                    <p className="text-xs text-zinc-600 mt-0.5">
+                      Create an additional admin login using your Coordinator Invite Code.
+                    </p>
+                  </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-sm font-medium text-zinc-800">Password</label>
-                  {isSupabaseConfigured && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setResetMode(true);
-                        setError('');
-                        setResetMessage('');
-                      }}
-                      className="text-xs font-medium text-red-700 hover:text-red-800"
-                    >
-                      Forgot password?
-                    </button>
+                  {!inviteCodeConfigured && (
+                    <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                      Set the <span className="font-mono font-semibold">ADMIN_INVITE_CODE</span>{' '}
+                      secret in your Supabase Edge Functions settings to enable self-registration.
+                    </div>
                   )}
-                </div>
-                <input
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-red-700"
-                />
-              </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full py-3 min-h-[48px] bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
-              >
-                {submitting ? 'Signing In...' : 'Sign In to Dashboard'}
-              </button>
+                  {error && (
+                    <div
+                      role="alert"
+                      className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800"
+                    >
+                      {error}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-800 mb-1.5">
+                      Coordinator Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="e.g. Regional Coordinator"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-red-700"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-800 mb-1.5">
+                      Admin Email *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="deenbuhari950@gmail.com"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-red-700"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-800 mb-1.5">
+                        Password *
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-red-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-800 mb-1.5">
+                        Confirm Password *
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-red-700"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-800 mb-1.5">
+                      Coordinator Invite Code *
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={inviteCode}
+                      onChange={(e) => setInviteCode(e.target.value)}
+                      placeholder="Enter ADMIN_INVITE_CODE"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-red-700"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-3 min-h-[48px] bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
+                  >
+                    {submitting ? 'Creating Admin Account...' : 'Register Admin & Sign In'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <h1 className="font-display text-xl font-bold text-zinc-950">Admin Sign In</h1>
+                    <p className="text-xs text-zinc-600 mt-0.5">
+                      Access blood requests, unmasked donor numbers, and verification tools.
+                    </p>
+                  </div>
+
+                  {error && (
+                    <div
+                      role="alert"
+                      className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800"
+                    >
+                      {error}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-800 mb-1.5">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="admin@uyirblood.org.in"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-red-700"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-sm font-medium text-zinc-800">Password</label>
+                      {isSupabaseConfigured && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResetMode(true);
+                            setError('');
+                            setResetMessage('');
+                          }}
+                          className="text-xs font-medium text-red-700 hover:text-red-800"
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-red-700"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-3 min-h-[48px] bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
+                  >
+                    {submitting ? 'Signing In...' : 'Sign In to Dashboard'}
+                  </button>
+                </>
+              )}
             </form>
           )}
         </div>
