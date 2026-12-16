@@ -11,7 +11,9 @@ export interface RegisterUserInput {
 export async function hasAuthenticatedUser(): Promise<boolean> {
   if (!isSupabaseConfigured || !supabase) return true;
   const { data } = await supabase.auth.getSession();
-  return Boolean(data.session?.user);
+  if (!data.session?.user) return false;
+  const { data: userData, error } = await supabase.auth.getUser();
+  return !error && Boolean(userData.user);
 }
 
 export async function getCurrentUserEmail(): Promise<string | null> {

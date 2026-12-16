@@ -14,7 +14,9 @@ import {
   type BloodRequestRecord,
   type ContactMessageRecord,
   type DashboardAnalytics,
+  type DonorIncomingRequest,
   type PublicDonor,
+  type RequestNotificationRecord,
 } from '../../shared/types.ts';
 import { supabase, supabasePublishableKey, supabaseUrl } from './supabaseClient.ts';
 
@@ -48,6 +50,23 @@ interface DbRequestRow {
   note: string;
   donor_id: string | null;
   status: RequestStatus;
+  accepted_donor_name?: string | null;
+  accepted_at?: string | null;
+  donor_response_note?: string | null;
+  created_at: string;
+}
+
+interface DbNotificationRow {
+  id: string;
+  recipient_user_id: string;
+  request_id: string;
+  donor_id: string | null;
+  donor_name: string;
+  donor_blood_group: string;
+  donor_masked_mobile: string;
+  title: string;
+  message: string;
+  is_read: boolean;
   created_at: string;
 }
 
@@ -110,6 +129,25 @@ export function mapDbRequestRow(row: DbRequestRow): BloodRequestRecord {
     note: row.note || '',
     donorId: row.donor_id,
     status: row.status,
+    acceptedDonorName: row.accepted_donor_name ?? null,
+    acceptedAt: row.accepted_at ?? null,
+    donorResponseNote: row.donor_response_note ?? '',
+    createdAt: row.created_at,
+  };
+}
+
+export function mapDbNotificationRow(row: DbNotificationRow): RequestNotificationRecord {
+  return {
+    _id: row.id,
+    recipientUserId: row.recipient_user_id,
+    requestId: row.request_id,
+    donorId: row.donor_id,
+    donorName: row.donor_name,
+    donorBloodGroup: row.donor_blood_group,
+    donorMaskedMobile: row.donor_masked_mobile,
+    title: row.title,
+    message: row.message,
+    isRead: row.is_read,
     createdAt: row.created_at,
   };
 }
@@ -318,6 +356,62 @@ export async function handleSupabaseRequest(
       message: 'Your message has been received. Our team will respond soon.',
       id: String(data),
     };
+  }
+
+  // ---- SIGNED-IN USER REQUESTS & DONOR NOTIFICATIONS ----
+  if (method === 'GET' && cleanUrl === '/my/requests') {
+    const { data: sessionData } = await client.auth.getSession();
+    const uid = sessionData.session?.user?.id;
+    if (!uid) {
+      throw new Error('Please sign in to view your requests.');
+    }
+
+    const [sentRes, notifRes, incomingRes] = await Promise.all([
+      client
+        .from('blood_requests')
+        .select('*')
+        .eq('user_id', uid)
+        .order('created_at', { ascending: false }),
+      client
+        .from('request_notifications')
+        .select('*')
+        .eq('recipient_user_id', uid)
+        .order('created_at', { ascending: false }),
+      client.rpc('get_donor_incoming_requests'),
+    ]);
+
+    if (sentRes.error) throw new Error(sentRes.error.message);
+    if (notifRes.error) throw new Error(notifRes.error.message);
+    if (incomingRes.error) throw new Error(incomingRes.error.message);
+
+    return {
+      requests: ((sentRes.data || []) as DbRequestRow[]).map(mapDbRequestRow),
+      notifications: ((notifRes.data || []) as DbNotificationRow[]).map(mapDbNotificationRow),
+      incomingRequests: (incomingRes.data || []) as DonorIncomingRequest[],
+    };
+  }
+
+  const myAcceptMatch = cleanUrl.match(/^\/my\/requests\/([^/]+)\/accept$/);
+  if (method === 'POST' && myAcceptMatch) {
+    const { data, error } = await client.rpc('accept_blood_request', {
+      p_request_id: myAcceptMatch[1],
+      p_donor_id: payload.donorId || null,
+      p_note: typeof payload.note === 'string' ? payload.note : '',
+    });
+    if (error) throw new Error(error.message);
+    return { request: data as BloodRequestRecord };
+  }
+
+  const myNotifReadMatch = cleanUrl.match(/^\/my\/notifications\/([^/]+)\/read$/);
+  if (method === 'PATCH' && myNotifReadMatch) {
+    const { data, error } = await client
+      .from('request_notifications')
+      .update({ is_read: true })
+      .eq('id', myNotifReadMatch[1])
+      .select('*')
+      .single();
+    if (error || !data) throw new Error(error?.message || 'Notification not found');
+    return { notification: mapDbNotificationRow(data as DbNotificationRow) };
   }
 
   // ---- ADMIN AUTH ENDPOINTS ----
@@ -530,6 +624,17 @@ export async function handleSupabaseRequest(
       matchingDonors: eligible.filter((d) => d.area.trim().toLowerCase() === targetArea),
       districtFallbackDonors: eligible.filter((d) => d.area.trim().toLowerCase() !== targetArea),
     };
+  }
+
+  const reqAcceptMatch = cleanUrl.match(/^\/admin\/requests\/([^/]+)\/accept$/);
+  if (method === 'POST' && reqAcceptMatch) {
+    const { data, error } = await client.rpc('accept_blood_request', {
+      p_request_id: reqAcceptMatch[1],
+      p_donor_id: payload.donorId || null,
+      p_note: typeof payload.note === 'string' ? payload.note : '',
+    });
+    if (error) throw new Error(error.message);
+    return { request: data as BloodRequestRecord };
   }
 
   const reqStatusMatch = cleanUrl.match(/^\/admin\/requests\/([^/]+)\/status$/);

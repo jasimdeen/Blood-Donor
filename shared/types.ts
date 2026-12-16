@@ -42,7 +42,45 @@ export interface BloodRequestRecord {
   note: string;
   donorId?: string | null;
   status: RequestStatus;
+  acceptedDonorName?: string | null;
+  acceptedAt?: string | null;
+  donorResponseNote?: string;
   createdAt: string;
+}
+
+export interface RequestNotificationRecord {
+  _id: string;
+  recipientUserId: string;
+  requestId: string;
+  donorId: string | null;
+  donorName: string;
+  donorBloodGroup: string;
+  donorMaskedMobile: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface DonorIncomingRequest {
+  _id: string;
+  receiverName: string;
+  bloodGroup: BloodGroup;
+  units: number;
+  hospital: string;
+  area: string;
+  district: string;
+  urgency: UrgencyLevel;
+  requiredDate: string;
+  note: string;
+  donorId?: string | null;
+  status: RequestStatus;
+  acceptedDonorName?: string | null;
+  acceptedAt?: string | null;
+  donorResponseNote?: string;
+  createdAt: string;
+  myDonorId: string;
+  myDonorName: string;
 }
 
 export interface ContactMessageRecord {

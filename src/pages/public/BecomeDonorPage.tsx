@@ -62,7 +62,12 @@ export function BecomeDonorPage() {
       });
       setRegisteredDonor(data.donor);
     } catch (err) {
-      setError(extractApiError(err, 'Registration failed. Please check your details.'));
+      const msg = extractApiError(err, 'Registration failed. Please check your details.');
+      if (msg.toLowerCase().includes('permission denied')) {
+        setShowAuthModal(true);
+      } else {
+        setError(msg);
+      }
     } finally {
       setSubmitting(false);
     }

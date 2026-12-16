@@ -8,6 +8,7 @@ const DESKTOP_NAV = [
   { to: '/about', label: 'About', end: false },
   { to: '/find-donors', label: 'Find Donors', end: false },
   { to: '/become-donor', label: 'Become a Donor', end: false },
+  { to: '/my-requests', label: 'My Request', end: false },
   { to: '/compatibility', label: 'Compatibility', end: false },
   { to: '/contact', label: 'Contact', end: false },
 ];
@@ -37,7 +38,7 @@ export function PublicLayout() {
           {/* Zone 2: 5 concise single-line text navigation links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-zinc-600"
+            className="hidden md:flex items-center gap-5 lg:gap-7 text-sm font-medium text-zinc-600"
           >
             {DESKTOP_NAV.map((item) => (
               <NavLink
@@ -178,6 +179,11 @@ export function PublicLayout() {
                 <li>
                   <Link to="/request-blood" className="hover:text-zinc-950 transition-colors">
                     Request Blood
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/my-requests" className="hover:text-zinc-950 transition-colors">
+                    My Request
                   </Link>
                 </li>
                 <li>

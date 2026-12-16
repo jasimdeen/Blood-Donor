@@ -17,6 +17,7 @@ import { ContactPage } from './pages/public/ContactPage.tsx';
 import { FaqPage } from './pages/public/FaqPage.tsx';
 import { FindDonorsPage } from './pages/public/FindDonorsPage.tsx';
 import { HomePage } from './pages/public/HomePage.tsx';
+import { MyRequestsPage } from './pages/public/MyRequestsPage.tsx';
 import { NotFoundPage } from './pages/public/NotFoundPage.tsx';
 import { PrivacyPolicyPage } from './pages/public/PrivacyPolicyPage.tsx';
 import { RequestBloodPage } from './pages/public/RequestBloodPage.tsx';
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/find-donors" element={<FindDonorsPage />} />
           <Route path="/become-donor" element={<BecomeDonorPage />} />
+          <Route path="/my-requests" element={<MyRequestsPage />} />
           <Route path="/request-blood" element={<RequestBloodPage />} />
           <Route path="/compatibility" element={<CompatibilityPage />} />
           <Route path="/about" element={<AboutPage />} />

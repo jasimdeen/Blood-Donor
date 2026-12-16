@@ -36,6 +36,7 @@ export function AdminRequestsPage() {
 
   const [inspecting, setInspecting] = useState<RequestMatchPayload | null>(null);
   const [loadingInspect, setLoadingInspect] = useState(false);
+  const [acceptingDonorId, setAcceptingDonorId] = useState<string | null>(null);
 
   const loadRequests = useCallback(async () => {
     setError('');
@@ -107,6 +108,23 @@ export function AdminRequestsPage() {
       if (inspecting?.request._id === id) setInspecting(null);
     } catch (err) {
       setError(extractApiError(err, 'Failed to delete request.'));
+    }
+  }
+
+  async function handleAcceptDonor(requestId: string, donorId: string) {
+    setAcceptingDonorId(donorId);
+    setError('');
+    try {
+      const { data } = await api.post<{ request: BloodRequestRecord }>(
+        `/admin/requests/${requestId}/accept`,
+        { donorId }
+      );
+      setRequests((prev) => prev.map((r) => (r._id === requestId ? data.request : r)));
+      setInspecting((prev) => (prev ? { ...prev, request: data.request } : null));
+    } catch (err) {
+      setError(extractApiError(err, 'Could not mark donor accepted.'));
+    } finally {
+      setAcceptingDonorId(null);
     }
   }
 
@@ -399,13 +417,28 @@ export function AdminRequestsPage() {
                                 {d.area}, {d.district} · {d.eligibility.label}
                               </p>
                             </div>
-                            <a
-                              href={`tel:${d.mobile}`}
-                              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-red-700 hover:bg-red-800 text-white font-mono text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
-                            >
-                              <PhoneCall className="w-3.5 h-3.5" />
-                              {d.mobile}
-                            </a>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={acceptingDonorId === d._id}
+                                onClick={() => void handleAcceptDonor(inspecting.request._id, d._id)}
+                                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
+                              >
+                                {inspecting.request.donorId === d._id &&
+                                inspecting.request.acceptedDonorName
+                                  ? 'Accepted'
+                                  : acceptingDonorId === d._id
+                                    ? 'Notifying...'
+                                    : 'Accept & Notify'}
+                              </button>
+                              <a
+                                href={`tel:${d.mobile}`}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-red-700 hover:bg-red-800 text-white font-mono text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
+                              >
+                                <PhoneCall className="w-3.5 h-3.5" />
+                                {d.mobile}
+                              </a>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -434,13 +467,28 @@ export function AdminRequestsPage() {
                                 {d.area}, {d.district} · {d.eligibility.label}
                               </p>
                             </div>
-                            <a
-                              href={`tel:${d.mobile}`}
-                              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white font-mono text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
-                            >
-                              <PhoneCall className="w-3.5 h-3.5" />
-                              {d.mobile}
-                            </a>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={acceptingDonorId === d._id}
+                                onClick={() => void handleAcceptDonor(inspecting.request._id, d._id)}
+                                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
+                              >
+                                {inspecting.request.donorId === d._id &&
+                                inspecting.request.acceptedDonorName
+                                  ? 'Accepted'
+                                  : acceptingDonorId === d._id
+                                    ? 'Notifying...'
+                                    : 'Accept & Notify'}
+                              </button>
+                              <a
+                                href={`tel:${d.mobile}`}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white font-mono text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
+                              >
+                                <PhoneCall className="w-3.5 h-3.5" />
+                                {d.mobile}
+                              </a>
+                            </div>
                           </div>
                         ))}
                       </div>

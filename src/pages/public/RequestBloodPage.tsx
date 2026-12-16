@@ -61,7 +61,12 @@ export function RequestBloodPage() {
       });
       setConfirmation({ requestId: data.requestId, message: data.message });
     } catch (err) {
-      setError(extractApiError(err, 'Could not submit blood request. Please try again.'));
+      const msg = extractApiError(err, 'Could not submit blood request. Please try again.');
+      if (msg.toLowerCase().includes('permission denied')) {
+        setShowAuthModal(true);
+      } else {
+        setError(msg);
+      }
     } finally {
       setSubmitting(false);
     }
