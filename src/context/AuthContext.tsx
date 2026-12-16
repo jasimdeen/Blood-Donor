@@ -10,6 +10,7 @@ interface AuthContextValue {
   token: string | null;
   admin: AdminProfile | null;
   isAuthenticated: boolean;
+  authLoading: boolean;
   socketConnected: boolean;
   liveRequests: BloodRequestRecord[];
   liveMessageCount: number;
@@ -25,6 +26,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [admin, setAdmin] = useState<AdminProfile | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured);
   const [socketConnected, setSocketConnected] = useState(false);
   const [liveRequests, setLiveRequests] = useState<BloodRequestRecord[]>([]);
   const [liveMessageCount, setLiveMessageCount] = useState(0);
@@ -62,28 +64,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Restore active Supabase admin session on reload when configured
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthLoading(false);
+      return;
+    }
     let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      const session = data.session;
-      const user = session?.user;
-      if (session && user && user.app_metadata?.role === 'admin') {
-        const profile: AdminProfile = {
-          _id: user.id,
-          name:
-            typeof user.user_metadata?.name === 'string' && user.user_metadata.name.trim()
-              ? user.user_metadata.name
-              : 'Regional Coordinator',
-          email: user.email || '',
-          role: 'admin',
-        };
-        setAuthToken(session.access_token);
-        setToken(session.access_token);
-        setAdmin(profile);
-      }
+    const extractAdminProfile = (user: {
+      id: string;
+      email?: string;
+      user_metadata?: Record<string, unknown>;
+    }): AdminProfile => ({
+      _id: user.id,
+      name:
+        typeof user.user_metadata?.name === 'string' && user.user_metadata.name.trim()
+          ? user.user_metadata.name
+          : 'Regional Coordinator',
+      email: user.email || '',
+      role: 'admin',
     });
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        const session = data.session;
+        const user = session?.user;
+        if (session && user && user.app_metadata?.role === 'admin') {
+          setAuthToken(session.access_token);
+          setToken(session.access_token);
+          setAdmin(extractAdminProfile(user));
+        }
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
@@ -94,7 +109,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         setAuthToken(session.access_token);
         setToken(session.access_token);
+        setAdmin(extractAdminProfile(session.user));
       }
+      setAuthLoading(false);
     });
 
     return () => {
@@ -184,6 +201,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         token,
         admin,
         isAuthenticated: Boolean(token && admin),
+        authLoading,
         socketConnected,
         liveRequests,
         liveMessageCount,
