@@ -56,7 +56,7 @@ export default function App() {
         {/* Protected Admin Panel */}
         <Route path="/admin" element={<ProtectedRoute />}>
           <Route element={<AdminLayout />}>
-            <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            <Route index element={<Navigate to="/admin/login" replace />} />
             <Route path="dashboard" element={<AdminDashboardPage />} />
             <Route path="requests" element={<AdminRequestsPage />} />
             <Route path="donors" element={<AdminDonorsPage />} />
