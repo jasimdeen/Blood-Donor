@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { CheckCircle2, X } from 'lucide-react';
+import { CheckCircle2, Share2, X } from 'lucide-react';
 import { URGENCY_LEVELS, type UrgencyLevel } from '../../shared/constants.ts';
 import type { PublicDonor } from '../../shared/types.ts';
 import { api, extractApiError } from '../services/api.ts';
 import { hasAuthenticatedUser } from '../services/userAuth.ts';
+import { buildEmergencyWhatsAppUrl } from '../utils/share.ts';
 import { UserAuthModal } from './UserAuthModal.tsx';
 
 interface RequestBloodModalProps {
@@ -115,13 +116,33 @@ export function RequestBloodModal({ donor, onClose }: RequestBloodModalProps) {
                   <span className="font-mono font-medium text-zinc-900">{mobile}</span>.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-5 py-2.5 min-h-[44px] bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-semibold rounded-lg transition-colors"
-              >
-                Done
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <a
+                  href={buildEmergencyWhatsAppUrl({
+                    bloodGroup: donor.bloodGroup,
+                    units: Number(units),
+                    receiverName: receiverName.trim(),
+                    hospital: hospital.trim(),
+                    area: donor.area,
+                    district: donor.district,
+                    urgency,
+                    requiredDate,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors"
+                >
+                  <Share2 className="w-4 h-4" />
+                  Share on WhatsApp
+                </a>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-5 py-2.5 min-h-[44px] bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-semibold rounded-lg transition-colors"
+                >
+                  Done
+                </button>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">

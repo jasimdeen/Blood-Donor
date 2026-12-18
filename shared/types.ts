@@ -83,6 +83,20 @@ export interface DonorIncomingRequest {
   myDonorName: string;
 }
 
+export interface BloodCampRecord {
+  _id: string;
+  title: string;
+  organizer: string;
+  venue: string;
+  area: string;
+  district: string;
+  campDate: string;
+  timeSlot: string;
+  contactMobile: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
 export interface ContactMessageRecord {
   _id: string;
   name: string;

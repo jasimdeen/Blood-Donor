@@ -1,6 +1,7 @@
 import {
   BLOOD_GROUPS,
   REQUEST_STATUSES,
+  getCompatibleDonorGroups,
   type BloodGroup,
   type Gender,
   type RequestStatus,
@@ -11,6 +12,7 @@ import {
   maskMobileNumber,
   type AdminDonor,
   type AdminProfile,
+  type BloodCampRecord,
   type BloodRequestRecord,
   type ContactMessageRecord,
   type DashboardAnalytics,
@@ -78,6 +80,36 @@ interface DbMessageRow {
   message: string;
   is_read: boolean;
   created_at: string;
+}
+
+interface DbCampRow {
+  id: string;
+  title: string;
+  organizer: string;
+  venue: string;
+  area: string;
+  district: string;
+  camp_date: string;
+  time_slot: string;
+  contact_mobile: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+function mapDbCampRow(row: DbCampRow): BloodCampRecord {
+  return {
+    _id: row.id,
+    title: row.title,
+    organizer: row.organizer,
+    venue: row.venue,
+    area: row.area,
+    district: row.district,
+    campDate: row.camp_date,
+    timeSlot: row.time_slot,
+    contactMobile: row.contact_mobile,
+    isActive: row.is_active,
+    createdAt: row.created_at,
+  };
 }
 
 function getClient() {
@@ -278,7 +310,12 @@ export async function handleSupabaseRequest(
       query = query.eq('area', params.area);
     }
     if (typeof params.bloodGroup === 'string' && params.bloodGroup) {
-      query = query.eq('blood_group', params.bloodGroup);
+      if (params.includeCompatible === 'true' || params.includeCompatible === true) {
+        const compatible = getCompatibleDonorGroups(params.bloodGroup as BloodGroup);
+        query = query.in('blood_group', compatible);
+      } else {
+        query = query.eq('blood_group', params.bloodGroup);
+      }
     }
     if (params.availableOnly === 'true' || params.availableOnly === true) {
       query = query.eq('is_available', true);
@@ -287,9 +324,23 @@ export async function handleSupabaseRequest(
     const { data, count, error } = await query;
     if (error) throw new Error(error.message);
 
+    const mappedDonors = ((data || []) as DbDonorRow[]).map(toPublicDonor);
+    if (
+      typeof params.bloodGroup === 'string' &&
+      params.bloodGroup &&
+      (params.includeCompatible === 'true' || params.includeCompatible === true)
+    ) {
+      const target = params.bloodGroup;
+      mappedDonors.sort((a, b) => {
+        if (a.bloodGroup === target && b.bloodGroup !== target) return -1;
+        if (a.bloodGroup !== target && b.bloodGroup === target) return 1;
+        return 0;
+      });
+    }
+
     const total = count ?? 0;
     return {
-      donors: ((data || []) as DbDonorRow[]).map(toPublicDonor),
+      donors: mappedDonors,
       total,
       page,
       totalPages: Math.max(1, Math.ceil(total / limit)),
@@ -358,6 +409,21 @@ export async function handleSupabaseRequest(
     };
   }
 
+  // ---- PUBLIC BLOOD CAMPS ----
+  if (method === 'GET' && cleanUrl === '/camps') {
+    let query = client
+      .from('blood_camps')
+      .select('*')
+      .eq('is_active', true)
+      .order('camp_date', { ascending: true });
+    if (typeof params.district === 'string' && params.district) {
+      query = query.eq('district', params.district);
+    }
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return { camps: ((data || []) as DbCampRow[]).map(mapDbCampRow) };
+  }
+
   // ---- SIGNED-IN USER REQUESTS & DONOR NOTIFICATIONS ----
   if (method === 'GET' && cleanUrl === '/my/requests') {
     const { data: sessionData } = await client.auth.getSession();
@@ -366,7 +432,7 @@ export async function handleSupabaseRequest(
       throw new Error('Please sign in to view your requests.');
     }
 
-    const [sentRes, notifRes, incomingRes] = await Promise.all([
+    const [sentRes, notifRes, incomingRes, myDonorsRes] = await Promise.all([
       client
         .from('blood_requests')
         .select('*')
@@ -378,16 +444,40 @@ export async function handleSupabaseRequest(
         .eq('recipient_user_id', uid)
         .order('created_at', { ascending: false }),
       client.rpc('get_donor_incoming_requests'),
+      client
+        .from('donors')
+        .select('*')
+        .eq('user_id', uid)
+        .order('created_at', { ascending: false }),
     ]);
 
     if (sentRes.error) throw new Error(sentRes.error.message);
     if (notifRes.error) throw new Error(notifRes.error.message);
     if (incomingRes.error) throw new Error(incomingRes.error.message);
+    if (myDonorsRes.error) throw new Error(myDonorsRes.error.message);
 
     return {
       requests: ((sentRes.data || []) as DbRequestRow[]).map(mapDbRequestRow),
       notifications: ((notifRes.data || []) as DbNotificationRow[]).map(mapDbNotificationRow),
       incomingRequests: (incomingRes.data || []) as DonorIncomingRequest[],
+      myDonors: ((myDonorsRes.data || []) as DbDonorRow[]).map(toPublicDonor),
+    };
+  }
+
+  const myDonorMatch = cleanUrl.match(/^\/my\/donors\/([^/]+)$/);
+  if (method === 'PATCH' && myDonorMatch) {
+    const { data, error } = await client.rpc('update_my_donor_profile', {
+      p_donor_id: myDonorMatch[1],
+      p_is_available: Boolean(payload.isAvailable),
+      p_last_donation_date: payload.lastDonationDate || null,
+    });
+    if (error) throw new Error(error.message);
+    const updated = data as Omit<PublicDonor, 'eligibility'>;
+    return {
+      donor: {
+        ...updated,
+        eligibility: computeEligibility(updated.lastDonationDate),
+      },
     };
   }
 
@@ -613,18 +703,30 @@ export async function handleSupabaseRequest(
     if (!reqRow) throw new Error('Blood request not found');
 
     const request = mapDbRequestRow(reqRow as DbRequestRow);
-    const donors = await fetchAdminDonors({
-      bloodGroup: request.bloodGroup,
-      district: request.district,
-      available: 'true',
-    });
+    const compatibleGroups = getCompatibleDonorGroups(request.bloodGroup);
+    const { data: allDistrictDonors, error: dErr } = await client
+      .from('donors')
+      .select('*, donor_contacts(mobile, email)')
+      .eq('district', request.district)
+      .eq('is_available', true)
+      .in('blood_group', compatibleGroups)
+      .order('created_at', { ascending: false });
+    if (dErr) throw new Error(dErr.message);
 
-    const eligible = donors.filter((d) => d.eligibility.isEligible);
+    const eligible = ((allDistrictDonors || []) as DbDonorRow[])
+      .map(toAdminDonor)
+      .filter((d) => d.eligibility.isEligible);
     const targetArea = request.area.trim().toLowerCase();
+    const exactMatches = eligible.filter((d) => d.bloodGroup === request.bloodGroup);
+    const compatibleOnly = eligible.filter((d) => d.bloodGroup !== request.bloodGroup);
+
     return {
       request,
-      matchingDonors: eligible.filter((d) => d.area.trim().toLowerCase() === targetArea),
-      districtFallbackDonors: eligible.filter((d) => d.area.trim().toLowerCase() !== targetArea),
+      matchingDonors: exactMatches.filter((d) => d.area.trim().toLowerCase() === targetArea),
+      districtFallbackDonors: exactMatches.filter(
+        (d) => d.area.trim().toLowerCase() !== targetArea
+      ),
+      compatibleDonors: compatibleOnly,
     };
   }
 
@@ -807,6 +909,58 @@ export async function handleSupabaseRequest(
   const msgDeleteMatch = cleanUrl.match(/^\/admin\/messages\/([^/]+)$/);
   if (method === 'DELETE' && msgDeleteMatch) {
     const { error } = await client.from('contact_messages').delete().eq('id', msgDeleteMatch[1]);
+    if (error) throw new Error(error.message);
+    return { deleted: true };
+  }
+
+  // ---- ADMIN CAMPS MANAGEMENT ----
+  if (method === 'GET' && cleanUrl === '/admin/camps') {
+    const { data, error } = await client
+      .from('blood_camps')
+      .select('*')
+      .order('camp_date', { ascending: true });
+    if (error) throw new Error(error.message);
+    return { camps: ((data || []) as DbCampRow[]).map(mapDbCampRow) };
+  }
+
+  if (method === 'POST' && cleanUrl === '/admin/camps') {
+    const { data, error } = await client
+      .from('blood_camps')
+      .insert({
+        title: String(payload.title || '').trim(),
+        organizer: String(payload.organizer || '').trim(),
+        venue: String(payload.venue || '').trim(),
+        area: String(payload.area || '').trim(),
+        district: String(payload.district || '').trim(),
+        camp_date: payload.campDate,
+        time_slot: String(payload.timeSlot || '9:00 AM - 2:00 PM').trim(),
+        contact_mobile: String(payload.contactMobile || '').trim(),
+        is_active: payload.isActive !== false,
+      })
+      .select('*')
+      .maybeSingle();
+    if (error || !data) throw new Error(error?.message || 'Unable to create blood camp');
+    return { camp: mapDbCampRow(data as DbCampRow) };
+  }
+
+  const campIdMatch = cleanUrl.match(/^\/admin\/camps\/([^/]+)$/);
+  if (method === 'PATCH' && campIdMatch) {
+    const patch: Record<string, unknown> = {};
+    if ('isActive' in payload) patch.is_active = Boolean(payload.isActive);
+    if ('title' in payload) patch.title = String(payload.title || '').trim();
+    const { data, error } = await client
+      .from('blood_camps')
+      .update(patch)
+      .eq('id', campIdMatch[1])
+      .select('*')
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('Blood camp not found');
+    return { camp: mapDbCampRow(data as DbCampRow) };
+  }
+
+  if (method === 'DELETE' && campIdMatch) {
+    const { error } = await client.from('blood_camps').delete().eq('id', campIdMatch[1]);
     if (error) throw new Error(error.message);
     return { deleted: true };
   }

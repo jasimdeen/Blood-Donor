@@ -5,6 +5,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { ProtectedRoute } from './components/ProtectedRoute.tsx';
 import { PublicLayout } from './components/PublicLayout.tsx';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage.tsx';
+import { AdminCampsPage } from './pages/admin/AdminCampsPage.tsx';
 import { AdminDonorsPage } from './pages/admin/AdminDonorsPage.tsx';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage.tsx';
 import { AdminMessagesPage } from './pages/admin/AdminMessagesPage.tsx';
@@ -12,6 +13,7 @@ import { AdminProfilePage } from './pages/admin/AdminProfilePage.tsx';
 import { AdminRequestsPage } from './pages/admin/AdminRequestsPage.tsx';
 import { AboutPage } from './pages/public/AboutPage.tsx';
 import { BecomeDonorPage } from './pages/public/BecomeDonorPage.tsx';
+import { CampsPage } from './pages/public/CampsPage.tsx';
 import { CompatibilityPage } from './pages/public/CompatibilityPage.tsx';
 import { ContactPage } from './pages/public/ContactPage.tsx';
 import { FaqPage } from './pages/public/FaqPage.tsx';
@@ -43,6 +45,7 @@ export default function App() {
           <Route path="/become-donor" element={<BecomeDonorPage />} />
           <Route path="/my-requests" element={<MyRequestsPage />} />
           <Route path="/request-blood" element={<RequestBloodPage />} />
+          <Route path="/camps" element={<CampsPage />} />
           <Route path="/compatibility" element={<CompatibilityPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/faq" element={<FaqPage />} />
@@ -62,6 +65,7 @@ export default function App() {
             <Route path="dashboard" element={<AdminDashboardPage />} />
             <Route path="requests" element={<AdminRequestsPage />} />
             <Route path="donors" element={<AdminDonorsPage />} />
+            <Route path="camps" element={<AdminCampsPage />} />
             <Route path="messages" element={<AdminMessagesPage />} />
             <Route path="profile" element={<AdminProfilePage />} />
           </Route>

@@ -7,24 +7,29 @@ import {
   Droplets,
   LogOut,
   RefreshCw,
+  Share2,
   UserCheck,
 } from 'lucide-react';
 import {
   formatShortDate,
   type BloodRequestRecord,
   type DonorIncomingRequest,
+  type PublicDonor,
   type RequestNotificationRecord,
 } from '../../../shared/types.ts';
+import { DonorIdCard } from '../../components/DonorIdCard.tsx';
 import { UserAuthModal } from '../../components/UserAuthModal.tsx';
 import { api, extractApiError } from '../../services/api.ts';
 import { isSupabaseConfigured, supabase } from '../../services/supabaseClient.ts';
 import { mapDbNotificationRow } from '../../services/supabaseApi.ts';
 import { getCurrentUserEmail, hasAuthenticatedUser } from '../../services/userAuth.ts';
+import { buildEmergencyWhatsAppUrl } from '../../utils/share.ts';
 
 interface MyRequestsResponse {
   requests: BloodRequestRecord[];
   notifications: RequestNotificationRecord[];
   incomingRequests: DonorIncomingRequest[];
+  myDonors: PublicDonor[];
 }
 
 export function MyRequestsPage() {
@@ -36,6 +41,10 @@ export function MyRequestsPage() {
   const [requests, setRequests] = useState<BloodRequestRecord[]>([]);
   const [notifications, setNotifications] = useState<RequestNotificationRecord[]>([]);
   const [incomingRequests, setIncomingRequests] = useState<DonorIncomingRequest[]>([]);
+  const [myDonors, setMyDonors] = useState<PublicDonor[]>([]);
+  const [donorDates, setDonorDates] = useState<Record<string, string>>({});
+  const [donorAvail, setDonorAvail] = useState<Record<string, boolean>>({});
+  const [savingDonorId, setSavingDonorId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
@@ -50,6 +59,16 @@ export function MyRequestsPage() {
       setRequests(data.requests || []);
       setNotifications(data.notifications || []);
       setIncomingRequests(data.incomingRequests || []);
+      const nextDonors = data.myDonors || [];
+      setMyDonors(nextDonors);
+      const nextDates: Record<string, string> = {};
+      const nextAvail: Record<string, boolean> = {};
+      for (const d of nextDonors) {
+        nextDates[d._id] = d.lastDonationDate ? d.lastDonationDate.slice(0, 10) : '';
+        nextAvail[d._id] = d.isAvailable;
+      }
+      setDonorDates(nextDates);
+      setDonorAvail(nextAvail);
     } catch (err) {
       setError(extractApiError(err, 'Unable to load your blood requests.'));
     } finally {
@@ -69,6 +88,7 @@ export function MyRequestsPage() {
       setRequests([]);
       setNotifications([]);
       setIncomingRequests([]);
+      setMyDonors([]);
     }
     setCheckingAuth(false);
   }, [loadData]);
@@ -147,6 +167,26 @@ export function MyRequestsPage() {
     }
   }
 
+  async function handleSaveMyDonor(donor: PublicDonor) {
+    setSavingDonorId(donor._id);
+    setError('');
+    setActionMessage('');
+    try {
+      const nextAvail = donorAvail[donor._id] ?? donor.isAvailable;
+      const nextDate = donorDates[donor._id] || null;
+      const { data } = await api.patch<{ donor: PublicDonor }>(`/my/donors/${donor._id}`, {
+        isAvailable: nextAvail,
+        lastDonationDate: nextDate,
+      });
+      setMyDonors((prev) => prev.map((d) => (d._id === donor._id ? data.donor : d)));
+      setActionMessage(`Updated donor availability and last donation date for ${donor.name}.`);
+    } catch (err) {
+      setError(extractApiError(err, 'Could not update your donor profile.'));
+    } finally {
+      setSavingDonorId(null);
+    }
+  }
+
   async function handleSignOut() {
     if (supabase) {
       await supabase.auth.signOut();
@@ -156,6 +196,7 @@ export function MyRequestsPage() {
     setRequests([]);
     setNotifications([]);
     setIncomingRequests([]);
+    setMyDonors([]);
   }
 
   if (checkingAuth) {
@@ -336,6 +377,86 @@ export function MyRequestsPage() {
         )}
       </section>
 
+      {/* My Donor Profiles & Digital ID Card */}
+      {myDonors.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-xl font-bold text-zinc-950">
+              My Donor Profile &amp; Digital ID Card ({myDonors.length})
+            </h2>
+            <Link
+              to="/become-donor"
+              className="text-xs font-semibold text-red-700 hover:text-red-800"
+            >
+              + Add Another Profile
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {myDonors.map((d) => {
+              const currentAvail = donorAvail[d._id] ?? d.isAvailable;
+              const currentDate =
+                donorDates[d._id] ?? (d.lastDonationDate ? d.lastDonationDate.slice(0, 10) : '');
+              return (
+                <div
+                  key={d._id}
+                  className="bg-white border border-zinc-200 rounded-xl p-5 space-y-4"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
+                    <div>
+                      <p className="font-display text-base font-bold text-zinc-950">
+                        {d.name} · {d.bloodGroup}
+                      </p>
+                      <p className="text-xs text-zinc-500">
+                        {d.area}, {d.district} · {d.eligibility.label}
+                      </p>
+                    </div>
+                    <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-zinc-300 bg-zinc-50 text-xs font-semibold text-zinc-800 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={currentAvail}
+                        onChange={(e) =>
+                          setDonorAvail((prev) => ({ ...prev, [d._id]: e.target.checked }))
+                        }
+                        className="w-4 h-4 accent-red-700 rounded"
+                      />
+                      <span>{currentAvail ? 'Available for Calls' : 'Unavailable'}</span>
+                    </label>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                    <div className="flex-1">
+                      <label className="block text-xs font-medium text-zinc-700 mb-1">
+                        Last Donation Date
+                      </label>
+                      <input
+                        type="date"
+                        max={new Date().toISOString().slice(0, 10)}
+                        value={currentDate}
+                        onChange={(e) =>
+                          setDonorDates((prev) => ({ ...prev, [d._id]: e.target.value }))
+                        }
+                        className="w-full px-3 py-2 min-h-[40px] text-xs rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-red-700"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingDonorId === d._id}
+                      onClick={() => void handleSaveMyDonor(d)}
+                      className="px-4 py-2 min-h-[40px] bg-zinc-900 hover:bg-zinc-800 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
+                    >
+                      {savingDonorId === d._id ? 'Saving...' : 'Save Availability'}
+                    </button>
+                  </div>
+
+                  <DonorIdCard donor={d} />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Sent Blood Requests */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-4">
@@ -407,6 +528,27 @@ export function MyRequestsPage() {
                     Awaiting donor acceptance / coordinator confirmation.
                   </p>
                 )}
+
+                <div className="pt-1 flex items-center justify-end">
+                  <a
+                    href={buildEmergencyWhatsAppUrl({
+                      bloodGroup: req.bloodGroup,
+                      units: req.units,
+                      receiverName: req.receiverName,
+                      hospital: req.hospital,
+                      area: req.area,
+                      district: req.district,
+                      urgency: req.urgency,
+                      requiredDate: req.requiredDate,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    Share on WhatsApp
+                  </a>
+                </div>
               </div>
             ))}
           </div>
