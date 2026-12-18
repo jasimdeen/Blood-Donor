@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Share2 } from 'lucide-react';
 import {
   BLOOD_GROUPS,
   BLOOD_GROUP_LABELS,
@@ -13,6 +13,7 @@ import {
 import { api, extractApiError } from '../../services/api.ts';
 import { hasAuthenticatedUser } from '../../services/userAuth.ts';
 import { UserAuthModal } from '../../components/UserAuthModal.tsx';
+import { buildEmergencyWhatsAppUrl } from '../../utils/share.ts';
 
 export function RequestBloodPage() {
   const today = new Date().toISOString().slice(0, 10);
@@ -61,7 +62,12 @@ export function RequestBloodPage() {
       });
       setConfirmation({ requestId: data.requestId, message: data.message });
     } catch (err) {
-      setError(extractApiError(err, 'Could not submit blood request. Please try again.'));
+      const msg = extractApiError(err, 'Could not submit blood request. Please try again.');
+      if (msg.toLowerCase().includes('permission denied')) {
+        setShowAuthModal(true);
+      } else {
+        setError(msg);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -108,13 +114,31 @@ export function RequestBloodPage() {
             {' · '}
             Emergency 104 / 108 available 24x7
           </p>
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="pt-2 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
             <Link
               to={`/find-donors?bloodGroup=${encodeURIComponent(bloodGroup)}&district=${encodeURIComponent(district)}`}
               className="px-5 py-3 min-h-[44px] bg-red-700 hover:bg-red-800 text-white text-sm font-semibold rounded-lg transition-colors"
             >
               View Matching Donors in {district}
             </Link>
+            <a
+              href={buildEmergencyWhatsAppUrl({
+                bloodGroup,
+                units,
+                receiverName: receiverName.trim(),
+                hospital: hospital.trim(),
+                area: area === '__other__' ? customArea.trim() || district : area,
+                district,
+                urgency,
+                requiredDate,
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors"
+            >
+              <Share2 className="w-4 h-4" />
+              Share on WhatsApp
+            </a>
             <button
               type="button"
               onClick={() => {

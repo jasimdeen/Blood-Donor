@@ -219,3 +219,118 @@ export const EMERGENCY_HELPLINES = [
   { label: '108 Emergency Ambulance', number: '108', note: 'Immediate trauma & hospital transfer across Tamil Nadu' },
   { label: 'UyirBlood Coordination Desk', number: COORDINATION_CONTACT.phoneDisplay, note: 'Regional donor verification & request follow-up' },
 ];
+
+export function getCompatibleDonorGroups(targetBloodGroup: BloodGroup): BloodGroup[] {
+  const row = BLOOD_COMPATIBILITY_CHART.find((r) => r.bloodGroup === targetBloodGroup);
+  if (!row) return [targetBloodGroup];
+  const rest = row.canReceiveFrom.filter((g) => g !== targetBloodGroup);
+  return [targetBloodGroup, ...rest];
+}
+
+export interface BloodBankDirectoryEntry {
+  name: string;
+  district: string;
+  town: string;
+  phone: string;
+  type: 'Government' | 'Medical College' | 'Voluntary';
+  hours: string;
+}
+
+export const TN_GOVERNMENT_BLOOD_BANKS: BloodBankDirectoryEntry[] = [
+  {
+    name: 'Rajiv Gandhi Government General Hospital Blood Bank',
+    district: 'Chennai',
+    town: 'Park Town',
+    phone: '044-25305000',
+    type: 'Government',
+    hours: '24x7',
+  },
+  {
+    name: 'Government Stanley Medical College Blood Bank',
+    district: 'Chennai',
+    town: 'Royapuram',
+    phone: '044-25281351',
+    type: 'Medical College',
+    hours: '24x7',
+  },
+  {
+    name: 'Coimbatore Medical College Hospital Blood Bank',
+    district: 'Coimbatore',
+    town: 'Town Hall',
+    phone: '0422-2301393',
+    type: 'Medical College',
+    hours: '24x7',
+  },
+  {
+    name: 'Government Rajaji Hospital Blood Bank',
+    district: 'Madurai',
+    town: 'Goripalayam',
+    phone: '0452-2532535',
+    type: 'Medical College',
+    hours: '24x7',
+  },
+  {
+    name: 'Mahatma Gandhi Memorial Govt. Hospital Blood Bank',
+    district: 'Tiruchirappalli',
+    town: 'Puthur',
+    phone: '0431-2771464',
+    type: 'Medical College',
+    hours: '24x7',
+  },
+  {
+    name: 'Government Mohan Kumaramangalam Medical College Blood Bank',
+    district: 'Salem',
+    town: 'Fort Main Road',
+    phone: '0427-2210566',
+    type: 'Medical College',
+    hours: '24x7',
+  },
+  {
+    name: 'Tirunelveli Medical College Hospital Blood Bank',
+    district: 'Tirunelveli',
+    town: 'High Ground',
+    phone: '0462-2572733',
+    type: 'Medical College',
+    hours: '24x7',
+  },
+  {
+    name: 'Thoothukudi Government Medical College Hospital Blood Bank',
+    district: 'Thoothukudi',
+    town: 'Kamaraj Nagar',
+    phone: '0461-2320263',
+    type: 'Medical College',
+    hours: '24x7',
+  },
+  {
+    name: 'Christian Medical College (CMC) Blood Bank',
+    district: 'Vellore',
+    town: 'Ida Scudder Road',
+    phone: '0416-2282010',
+    type: 'Voluntary',
+    hours: '24x7',
+  },
+  {
+    name: 'Thanjavur Medical College Hospital Blood Bank',
+    district: 'Thanjavur',
+    town: 'Medical College Road',
+    phone: '04362-240024',
+    type: 'Medical College',
+    hours: '24x7',
+  },
+  {
+    name: 'Erode District Headquarters Hospital Blood Bank',
+    district: 'Erode',
+    town: 'EVN Road',
+    phone: '0424-2263450',
+    type: 'Government',
+    hours: '24x7',
+  },
+  {
+    name: 'Kanyakumari Government Medical College Blood Bank',
+    district: 'Kanyakumari',
+    town: 'Asaripallam',
+    phone: '04652-223201',
+    type: 'Medical College',
+    hours: '24x7',
+  },
+];

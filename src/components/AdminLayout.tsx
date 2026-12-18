@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BellRing,
+  Calendar,
   ClipboardList,
   LayoutDashboard,
   LogOut,
@@ -17,6 +18,7 @@ const ADMIN_NAV = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/admin/requests', label: 'Blood Requests', icon: ClipboardList },
   { to: '/admin/donors', label: 'Donors Directory', icon: Users },
+  { to: '/admin/camps', label: 'Blood Camps', icon: Calendar },
   { to: '/admin/messages', label: 'Messages', icon: Mail },
   { to: '/admin/profile', label: 'Profile & Password', icon: UserCog },
 ];

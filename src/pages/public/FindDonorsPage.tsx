@@ -6,10 +6,13 @@ import {
   BLOOD_GROUPS,
   BLOOD_GROUP_LABELS,
   DISTRICT_LIST,
+  getCompatibleDonorGroups,
   TAMIL_NADU_DISTRICTS,
+  type BloodGroup,
 } from '../../../shared/constants.ts';
 import { formatShortDate, type PublicDonor } from '../../../shared/types.ts';
 import { RequestBloodModal } from '../../components/RequestBloodModal.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 import { api, extractApiError } from '../../services/api.ts';
 
 interface DonorsResponse {
@@ -20,10 +23,14 @@ interface DonorsResponse {
 }
 
 export function FindDonorsPage() {
+  const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [district, setDistrict] = useState(searchParams.get('district') || '');
   const [area, setArea] = useState(searchParams.get('area') || '');
   const [bloodGroup, setBloodGroup] = useState(searchParams.get('bloodGroup') || '');
+  const [includeCompatible, setIncludeCompatible] = useState(
+    searchParams.get('includeCompatible') === 'true'
+  );
   const [availableOnly, setAvailableOnly] = useState(searchParams.get('availableOnly') === 'true');
   const [page, setPage] = useState(1);
 
@@ -44,14 +51,20 @@ export function FindDonorsPage() {
     return ALL_AREAS;
   }, [district]);
 
+  const compatibleGroups = useMemo(
+    () => (bloodGroup ? getCompatibleDonorGroups(bloodGroup as BloodGroup) : []),
+    [bloodGroup]
+  );
+
   useEffect(() => {
     const nextParams = new URLSearchParams();
     if (district) nextParams.set('district', district);
     if (area) nextParams.set('area', area);
     if (bloodGroup) nextParams.set('bloodGroup', bloodGroup);
+    if (includeCompatible) nextParams.set('includeCompatible', 'true');
     if (availableOnly) nextParams.set('availableOnly', 'true');
     setSearchParams(nextParams, { replace: true });
-  }, [district, area, bloodGroup, availableOnly, setSearchParams]);
+  }, [district, area, bloodGroup, includeCompatible, availableOnly, setSearchParams]);
 
   useEffect(() => {
     let active = true;
@@ -63,6 +76,7 @@ export function FindDonorsPage() {
           district: district || undefined,
           area: area || undefined,
           bloodGroup: bloodGroup || undefined,
+          includeCompatible: includeCompatible ? 'true' : 'false',
           availableOnly: availableOnly ? 'true' : 'false',
           page,
           limit: 9,
@@ -83,7 +97,7 @@ export function FindDonorsPage() {
     return () => {
       active = false;
     };
-  }, [district, area, bloodGroup, availableOnly, page]);
+  }, [district, area, bloodGroup, includeCompatible, availableOnly, page]);
 
   function handleDistrictChange(value: string) {
     setDistrict(value);
@@ -95,22 +109,23 @@ export function FindDonorsPage() {
     setDistrict('');
     setArea('');
     setBloodGroup('');
+    setIncludeCompatible(false);
     setAvailableOnly(false);
     setPage(1);
   }
 
-  const hasActiveFilters = Boolean(district || area || bloodGroup || availableOnly);
+  const hasActiveFilters = Boolean(
+    district || area || bloodGroup || includeCompatible || availableOnly
+  );
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
       <div className="max-w-2xl mb-8">
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-zinc-950 tracking-tight">
-          Find Blood Donors
+          {t('find.title')}
         </h1>
         <p className="mt-2 text-sm sm:text-base text-zinc-600 leading-relaxed">
-          Filter donors by district, town, blood group, and availability. Mobile numbers are masked
-          for privacy — click <span className="font-medium text-zinc-900">Send Request</span> and
-          our admin coordinator will reach the donor for you.
+          {t('find.subtitle')}
         </p>
       </div>
 
@@ -182,7 +197,7 @@ export function FindDonorsPage() {
 
           <div className="flex flex-col justify-end">
             <label className="flex items-center justify-between gap-3 px-3.5 py-2.5 min-h-[44px] rounded-lg border border-zinc-300 bg-zinc-50 cursor-pointer select-none">
-              <span className="text-sm font-medium text-zinc-800">Available only</span>
+              <span className="text-sm font-medium text-zinc-800">{t('find.availableOnly')}</span>
               <input
                 type="checkbox"
                 checked={availableOnly}
@@ -197,9 +212,28 @@ export function FindDonorsPage() {
         </div>
 
         <div className="mt-4 pt-4 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-600">
-          <span className="font-mono tabular-nums">
-            Showing {data.donors.length} of {data.total} registered donors
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono tabular-nums">
+              Showing {data.donors.length} of {data.total} registered donors
+            </span>
+            <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-zinc-300 bg-white text-xs font-medium text-zinc-800 cursor-pointer select-none hover:bg-zinc-50">
+              <input
+                type="checkbox"
+                checked={includeCompatible}
+                onChange={(e) => {
+                  setIncludeCompatible(e.target.checked);
+                  setPage(1);
+                }}
+                className="w-3.5 h-3.5 accent-red-700 rounded"
+              />
+              <span>{t('find.compatible')}</span>
+            </label>
+            {bloodGroup && includeCompatible && compatibleGroups.length > 0 && (
+              <span className="text-xs font-mono text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                Compatible donors: {compatibleGroups.join(', ')}
+              </span>
+            )}
+          </div>
           {hasActiveFilters && (
             <button
               type="button"
@@ -291,9 +325,16 @@ export function FindDonorsPage() {
                       {donor.bloodGroup}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h2 className="font-display text-lg font-semibold text-zinc-950 truncate">
-                        {donor.name}
-                      </h2>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="font-display text-lg font-semibold text-zinc-950 truncate">
+                          {donor.name}
+                        </h2>
+                        {includeCompatible && bloodGroup && donor.bloodGroup !== bloodGroup && (
+                          <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            Compatible match
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-zinc-600 mt-0.5">
                         {donor.area}, {donor.district}
                         {donor.isVerified ? ' · Verified Donor' : ''}

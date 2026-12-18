@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Droplets, HeartHandshake, Home, Menu, MessageCircle, Search, X } from 'lucide-react';
+import { Droplets, HeartHandshake, Home, Languages, Menu, MessageCircle, Search, X } from 'lucide-react';
 import { COORDINATION_CONTACT } from '../../shared/constants.ts';
+import { useLanguage, type TranslationKey } from '../context/LanguageContext.tsx';
 
-const DESKTOP_NAV = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/about', label: 'About', end: false },
-  { to: '/find-donors', label: 'Find Donors', end: false },
-  { to: '/become-donor', label: 'Become a Donor', end: false },
-  { to: '/compatibility', label: 'Compatibility', end: false },
-  { to: '/contact', label: 'Contact', end: false },
+const DESKTOP_NAV: Array<{ to: string; key: TranslationKey; end: boolean }> = [
+  { to: '/', key: 'nav.home', end: true },
+  { to: '/about', key: 'nav.about', end: false },
+  { to: '/find-donors', key: 'nav.findDonors', end: false },
+  { to: '/become-donor', key: 'nav.becomeDonor', end: false },
+  { to: '/my-requests', key: 'nav.myRequests', end: false },
+  { to: '/camps', key: 'nav.camps', end: false },
+  { to: '/compatibility', key: 'nav.compatibility', end: false },
+  { to: '/contact', key: 'nav.contact', end: false },
 ];
 
 const SECONDARY_LINKS = [
@@ -20,6 +23,7 @@ const SECONDARY_LINKS = [
 
 export function PublicLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { lang, toggleLang, t } = useLanguage();
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-zinc-900">
@@ -34,10 +38,10 @@ export function PublicLayout() {
             Uyir<span className="text-red-700">Blood</span>
           </Link>
 
-          {/* Zone 2: 5 concise single-line text navigation links */}
+          {/* Zone 2: Primary navigation links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-zinc-600"
+            className="hidden md:flex items-center gap-3.5 lg:gap-5 xl:gap-6 text-sm font-medium text-zinc-600"
           >
             {DESKTOP_NAV.map((item) => (
               <NavLink
@@ -52,18 +56,27 @@ export function PublicLayout() {
                   }`
                 }
               >
-                {item.label}
+                {t(item.key)}
               </NavLink>
             ))}
           </nav>
 
-          {/* Zone 3: Single primary action button (desktop) / menu trigger (mobile) */}
+          {/* Zone 3: Language toggle & primary action button (desktop) / menu trigger (mobile) */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleLang}
+              aria-label="Switch language between English and Tamil"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[40px] text-xs font-semibold text-zinc-700 hover:text-zinc-950 bg-zinc-100 hover:bg-zinc-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <Languages className="w-3.5 h-3.5 text-red-700" />
+              <span>{lang === 'en' ? 'தமிழ்' : 'EN'}</span>
+            </button>
             <Link
               to="/request-blood"
               className="hidden sm:inline-flex items-center justify-center px-4 py-2 min-h-[40px] text-sm font-semibold text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
             >
-              Request Blood
+              {t('nav.requestBlood')}
             </Link>
             <button
               type="button"
@@ -107,7 +120,7 @@ export function PublicLayout() {
                     onClick={() => setDrawerOpen(false)}
                     className="px-3 py-3 rounded-lg text-sm font-medium text-zinc-800 hover:bg-zinc-100"
                   >
-                    {item.label}
+                    {t(item.key)}
                   </Link>
                 ))}
                 <Link
@@ -115,7 +128,7 @@ export function PublicLayout() {
                   onClick={() => setDrawerOpen(false)}
                   className="px-3 py-3 rounded-lg text-sm font-semibold text-red-700 hover:bg-red-50"
                 >
-                  Request Blood
+                  {t('nav.requestBlood')}
                 </Link>
                 <div className="my-2 border-t border-zinc-200" />
                 {SECONDARY_LINKS.map((item) => (
@@ -178,6 +191,16 @@ export function PublicLayout() {
                 <li>
                   <Link to="/request-blood" className="hover:text-zinc-950 transition-colors">
                     Request Blood
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/my-requests" className="hover:text-zinc-950 transition-colors">
+                    My Request
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/camps" className="hover:text-zinc-950 transition-colors">
+                    Blood Camps &amp; Banks
                   </Link>
                 </li>
                 <li>

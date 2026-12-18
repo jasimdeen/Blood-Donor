@@ -4,6 +4,7 @@ import { ArrowRight, PhoneCall } from 'lucide-react';
 import { BLOOD_GROUPS, BLOOD_GROUP_LABELS, EMERGENCY_HELPLINES } from '../../../shared/constants.ts';
 import type { PublicStats } from '../../../shared/types.ts';
 import { SafeImage } from '../../components/SafeImage.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 import { api } from '../../services/api.ts';
 
 const HOW_IT_WORKS = [
@@ -45,6 +46,7 @@ const AWARENESS_POINTS = [
 ];
 
 export function HomePage() {
+  const { t } = useLanguage();
   const [stats, setStats] = useState<PublicStats | null>(null);
   const [loadingStats, setLoadingStats] = useState(true);
 
@@ -76,15 +78,13 @@ export function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
               <p className="text-sm font-medium text-red-700">
-                Tamil Nadu Voluntary Blood Donor Network
+                {t('hero.eyebrow')}
               </p>
               <h1 className="font-display text-[clamp(2.25rem,4vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-zinc-950 text-balance">
-                Find verified blood donors in your own town when every hour counts.
+                {t('hero.title')}
               </h1>
               <p className="text-base sm:text-lg text-zinc-600 leading-relaxed max-w-xl">
-                Search eligible donors across 20 Tamil Nadu districts and send urgent requests
-                straight to our regional coordinators. Donor phone numbers stay private until an
-                admin confirms availability.
+                {t('hero.subtitle')}
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
@@ -92,14 +92,20 @@ export function HomePage() {
                   to="/find-donors"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] bg-red-700 hover:bg-red-800 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
-                  Find Donors Now
+                  {t('hero.ctaFind')}
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   to="/request-blood"
                   className="inline-flex items-center justify-center px-6 py-3.5 min-h-[48px] bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-300 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
-                  Request Blood
+                  {t('hero.ctaRequest')}
+                </Link>
+                <Link
+                  to="/camps"
+                  className="inline-flex items-center justify-center px-4 py-3.5 min-h-[48px] text-red-700 hover:text-red-800 hover:bg-red-50/70 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  {t('nav.camps')} &rarr;
                 </Link>
               </div>
 
@@ -123,28 +129,28 @@ export function HomePage() {
           {/* Live Stats Strip — full-width row below hero split */}
           <div className="mt-10 pt-8 border-t border-zinc-200 grid grid-cols-2 lg:grid-cols-4 gap-6">
             <div>
-              <p className="text-xs font-medium text-zinc-500">Registered Donors</p>
+              <p className="text-xs font-medium text-zinc-500">{t('stats.registered')}</p>
               <p className="mt-1.5 font-mono tabular-nums text-3xl sm:text-4xl font-semibold text-zinc-950">
                 {loadingStats ? '—' : stats?.totalDonors ?? 0}
               </p>
               <p className="mt-1 text-xs text-zinc-500">Across 20 Tamil Nadu districts</p>
             </div>
             <div>
-              <p className="text-xs font-medium text-zinc-500">Available Donors</p>
+              <p className="text-xs font-medium text-zinc-500">{t('stats.available')}</p>
               <p className="mt-1.5 font-mono tabular-nums text-3xl sm:text-4xl font-semibold text-green-700">
                 {loadingStats ? '—' : stats?.availableDonors ?? 0}
               </p>
               <p className="mt-1 text-xs text-zinc-500">Active &amp; reachable on call</p>
             </div>
             <div>
-              <p className="text-xs font-medium text-zinc-500">Eligible Today</p>
+              <p className="text-xs font-medium text-zinc-500">{t('stats.eligible')}</p>
               <p className="mt-1.5 font-mono tabular-nums text-3xl sm:text-4xl font-semibold text-zinc-950">
                 {loadingStats ? '—' : stats?.eligibleDonors ?? 0}
               </p>
               <p className="mt-1 text-xs text-zinc-500">Cleared 90-day donation gap</p>
             </div>
             <div>
-              <p className="text-xs font-medium text-zinc-500">Requests Fulfilled</p>
+              <p className="text-xs font-medium text-zinc-500">{t('stats.fulfilled')}</p>
               <p className="mt-1.5 font-mono tabular-nums text-3xl sm:text-4xl font-semibold text-red-700">
                 {loadingStats ? '—' : stats?.fulfilledRequests ?? 0}
               </p>
@@ -159,17 +165,17 @@ export function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-zinc-950">
-              Donors by Blood Group
+              {t('home.bloodGroupsTitle')}
             </h2>
             <p className="mt-1.5 text-sm sm:text-base text-zinc-600">
-              Select a blood group to view verified local donors in your town or district.
+              {t('home.bloodGroupsSub')}
             </p>
           </div>
           <Link
             to="/find-donors"
             className="text-sm font-semibold text-red-700 hover:text-red-800 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
-            Browse full directory
+            {t('home.browseAll')}
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Eye, PhoneCall, Search, Trash2, X } from 'lucide-react';
+import { Eye, PhoneCall, Search, Share2, Trash2, X } from 'lucide-react';
 import {
   BLOOD_GROUPS,
   BLOOD_GROUP_LABELS,
@@ -15,11 +15,14 @@ import {
 } from '../../../shared/types.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { api, extractApiError } from '../../services/api.ts';
+import { isSupabaseConfigured, supabase } from '../../services/supabaseClient.ts';
+import { buildEmergencyWhatsAppUrl } from '../../utils/share.ts';
 
 interface RequestMatchPayload {
   request: BloodRequestRecord;
   matchingDonors: AdminDonor[];
   districtFallbackDonors: AdminDonor[];
+  compatibleDonors: AdminDonor[];
 }
 
 export function AdminRequestsPage() {
@@ -36,6 +39,7 @@ export function AdminRequestsPage() {
 
   const [inspecting, setInspecting] = useState<RequestMatchPayload | null>(null);
   const [loadingInspect, setLoadingInspect] = useState(false);
+  const [acceptingDonorId, setAcceptingDonorId] = useState<string | null>(null);
 
   const loadRequests = useCallback(async () => {
     setError('');
@@ -65,6 +69,24 @@ export function AdminRequestsPage() {
       loadRequests();
     }
   }, [liveRequests.length, loadRequests]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    const client = supabase;
+    const channel = client
+      .channel('admin-requests-sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'blood_requests' },
+        () => {
+          void loadRequests();
+        }
+      )
+      .subscribe();
+    return () => {
+      void client.removeChannel(channel);
+    };
+  }, [loadRequests]);
 
   const openInspect = useCallback(async (requestId: string) => {
     setLoadingInspect(true);
@@ -96,7 +118,11 @@ export function AdminRequestsPage() {
       setRequests((prev) => prev.map((r) => (r._id === id ? data.request : r)));
       setInspecting((prev) => (prev && prev.request._id === id ? { ...prev, request: data.request } : prev));
     } catch (err) {
-      setError(extractApiError(err, 'Failed to update status.'));
+      const msg = extractApiError(err, 'Failed to update status.');
+      setError(msg);
+      if (msg.toLowerCase().includes('not found') || msg.toLowerCase().includes('coerce')) {
+        void loadRequests();
+      }
     }
   }
 
@@ -107,6 +133,23 @@ export function AdminRequestsPage() {
       if (inspecting?.request._id === id) setInspecting(null);
     } catch (err) {
       setError(extractApiError(err, 'Failed to delete request.'));
+    }
+  }
+
+  async function handleAcceptDonor(requestId: string, donorId: string) {
+    setAcceptingDonorId(donorId);
+    setError('');
+    try {
+      const { data } = await api.post<{ request: BloodRequestRecord }>(
+        `/admin/requests/${requestId}/accept`,
+        { donorId }
+      );
+      setRequests((prev) => prev.map((r) => (r._id === requestId ? data.request : r)));
+      setInspecting((prev) => (prev ? { ...prev, request: data.request } : null));
+    } catch (err) {
+      setError(extractApiError(err, 'Could not mark donor accepted.'));
+    } finally {
+      setAcceptingDonorId(null);
     }
   }
 
@@ -370,6 +413,27 @@ export function AdminRequestsPage() {
                         <p className="mt-0.5 text-zinc-800">{inspecting.request.note}</p>
                       </div>
                     )}
+                    <div className="sm:col-span-2 pt-2 border-t border-zinc-200 flex items-center justify-between gap-3">
+                      <span className="text-xs text-zinc-500">Coordinate via WhatsApp Broadcast</span>
+                      <a
+                        href={buildEmergencyWhatsAppUrl({
+                          bloodGroup: inspecting.request.bloodGroup,
+                          units: inspecting.request.units,
+                          receiverName: inspecting.request.receiverName,
+                          hospital: inspecting.request.hospital,
+                          area: inspecting.request.area,
+                          district: inspecting.request.district,
+                          urgency: inspecting.request.urgency,
+                          requiredDate: inspecting.request.requiredDate,
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                        Share on WhatsApp
+                      </a>
+                    </div>
                   </div>
 
                   {/* Exact Area Matching Donors */}
@@ -399,13 +463,28 @@ export function AdminRequestsPage() {
                                 {d.area}, {d.district} · {d.eligibility.label}
                               </p>
                             </div>
-                            <a
-                              href={`tel:${d.mobile}`}
-                              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-red-700 hover:bg-red-800 text-white font-mono text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
-                            >
-                              <PhoneCall className="w-3.5 h-3.5" />
-                              {d.mobile}
-                            </a>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={acceptingDonorId === d._id}
+                                onClick={() => void handleAcceptDonor(inspecting.request._id, d._id)}
+                                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
+                              >
+                                {inspecting.request.donorId === d._id &&
+                                inspecting.request.acceptedDonorName
+                                  ? 'Accepted'
+                                  : acceptingDonorId === d._id
+                                    ? 'Notifying...'
+                                    : 'Accept & Notify'}
+                              </button>
+                              <a
+                                href={`tel:${d.mobile}`}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-red-700 hover:bg-red-800 text-white font-mono text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
+                              >
+                                <PhoneCall className="w-3.5 h-3.5" />
+                                {d.mobile}
+                              </a>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -434,13 +513,80 @@ export function AdminRequestsPage() {
                                 {d.area}, {d.district} · {d.eligibility.label}
                               </p>
                             </div>
-                            <a
-                              href={`tel:${d.mobile}`}
-                              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white font-mono text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
-                            >
-                              <PhoneCall className="w-3.5 h-3.5" />
-                              {d.mobile}
-                            </a>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={acceptingDonorId === d._id}
+                                onClick={() => void handleAcceptDonor(inspecting.request._id, d._id)}
+                                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
+                              >
+                                {inspecting.request.donorId === d._id &&
+                                inspecting.request.acceptedDonorName
+                                  ? 'Accepted'
+                                  : acceptingDonorId === d._id
+                                    ? 'Notifying...'
+                                    : 'Accept & Notify'}
+                              </button>
+                              <a
+                                href={`tel:${d.mobile}`}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white font-mono text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
+                              >
+                                <PhoneCall className="w-3.5 h-3.5" />
+                                {d.mobile}
+                              </a>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Compatible Group Eligible Donors */}
+                  {inspecting.compatibleDonors && inspecting.compatibleDonors.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="font-display text-base font-bold text-zinc-950">
+                        Compatible Blood Group Donors in {inspecting.request.district} (
+                        {inspecting.compatibleDonors.length})
+                      </h3>
+                      <div className="divide-y divide-zinc-200 border border-emerald-200 bg-emerald-50/30 rounded-xl">
+                        {inspecting.compatibleDonors.map((d) => (
+                          <div
+                            key={d._id}
+                            className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          >
+                            <div>
+                              <p className="font-semibold text-zinc-950">
+                                {d.name}{' '}
+                                <span className="ml-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800">
+                                  {d.bloodGroup} Compatible
+                                </span>
+                              </p>
+                              <p className="text-xs text-zinc-600 mt-0.5">
+                                {d.area}, {d.district} · {d.eligibility.label}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={acceptingDonorId === d._id}
+                                onClick={() => void handleAcceptDonor(inspecting.request._id, d._id)}
+                                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
+                              >
+                                {inspecting.request.donorId === d._id &&
+                                inspecting.request.acceptedDonorName
+                                  ? 'Accepted'
+                                  : acceptingDonorId === d._id
+                                    ? 'Notifying...'
+                                    : 'Accept & Notify'}
+                              </button>
+                              <a
+                                href={`tel:${d.mobile}`}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white font-mono text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
+                              >
+                                <PhoneCall className="w-3.5 h-3.5" />
+                                {d.mobile}
+                              </a>
+                            </div>
                           </div>
                         ))}
                       </div>

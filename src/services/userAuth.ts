@@ -1,17 +1,11 @@
-import { isSupabaseConfigured, supabase, supabasePublishableKey, supabaseUrl } from './supabaseClient.ts';
-
-export interface RegisterUserInput {
-  fullName: string;
-  email: string;
-  mobile: string;
-  password: string;
-  acceptedTerms: boolean;
-}
+import { isSupabaseConfigured, supabase } from './supabaseClient.ts';
 
 export async function hasAuthenticatedUser(): Promise<boolean> {
   if (!isSupabaseConfigured || !supabase) return true;
   const { data } = await supabase.auth.getSession();
-  return Boolean(data.session?.user);
+  if (!data.session?.user) return false;
+  const { data: userData, error } = await supabase.auth.getUser();
+  return !error && Boolean(userData.user);
 }
 
 export async function getCurrentUserEmail(): Promise<string | null> {
@@ -20,49 +14,41 @@ export async function getCurrentUserEmail(): Promise<string | null> {
   return data.session?.user?.email ?? null;
 }
 
-export async function registerUserWithSupabase(input: RegisterUserInput) {
+export async function sendEmailVerificationOtp(email: string) {
   if (!supabase) {
     throw new Error('Supabase client is not configured');
   }
 
-  const res = await fetch(`${supabaseUrl}/functions/v1/user-auth`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: supabasePublishableKey,
+  const cleanEmail = email.trim().toLowerCase();
+  const { error } = await supabase.auth.signInWithOtp({
+    email: cleanEmail,
+    options: {
+      shouldCreateUser: true,
+      emailRedirectTo: window.location.href,
     },
-    body: JSON.stringify(input),
   });
 
-  const json = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) {
-    throw new Error(json.error || 'Could not create account. Please try again.');
+  if (error) {
+    throw new Error(error.message || 'Could not send verification email.');
   }
-
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: input.email.trim().toLowerCase(),
-    password: input.password,
-  });
-
-  if (error || !data.session) {
-    throw new Error(error?.message || 'Account created. Please sign in to continue.');
-  }
-
-  return data.user;
 }
 
-export async function signInUserWithSupabase(email: string, password: string) {
+export async function verifyEmailOtp(email: string, token: string) {
   if (!supabase) {
     throw new Error('Supabase client is not configured');
   }
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: email.trim().toLowerCase(),
-    password,
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanToken = token.trim();
+
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: cleanEmail,
+    token: cleanToken,
+    type: 'email',
   });
 
   if (error || !data.session) {
-    throw new Error('Invalid email or password.');
+    throw new Error(error?.message || 'Invalid or expired verification code.');
   }
 
   return data.user;

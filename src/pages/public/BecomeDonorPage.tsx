@@ -13,6 +13,7 @@ import {
 import type { PublicDonor } from '../../../shared/types.ts';
 import { api, extractApiError } from '../../services/api.ts';
 import { hasAuthenticatedUser } from '../../services/userAuth.ts';
+import { DonorIdCard } from '../../components/DonorIdCard.tsx';
 import { UserAuthModal } from '../../components/UserAuthModal.tsx';
 
 export function BecomeDonorPage() {
@@ -62,7 +63,12 @@ export function BecomeDonorPage() {
       });
       setRegisteredDonor(data.donor);
     } catch (err) {
-      setError(extractApiError(err, 'Registration failed. Please check your details.'));
+      const msg = extractApiError(err, 'Registration failed. Please check your details.');
+      if (msg.toLowerCase().includes('permission denied')) {
+        setShowAuthModal(true);
+      } else {
+        setError(msg);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -119,6 +125,11 @@ export function BecomeDonorPage() {
             ). Current status:{' '}
             <span className="font-semibold text-zinc-900">{registeredDonor.eligibility.label}</span>.
           </p>
+
+          <div className="pt-2 text-left max-w-md mx-auto">
+            <DonorIdCard donor={registeredDonor} />
+          </div>
+
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               to="/find-donors"
