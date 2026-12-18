@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, PhoneCall } from 'lucide-react';
 import { BLOOD_GROUPS, BLOOD_GROUP_LABELS, EMERGENCY_HELPLINES } from '../../../shared/constants.ts';
 import type { PublicStats } from '../../../shared/types.ts';
+import { BloodJourneyVideoSection } from '../../components/BloodJourneyVideoSection.tsx';
 import { SafeImage } from '../../components/SafeImage.tsx';
 import { useLanguage } from '../../context/LanguageContext.tsx';
 import { api } from '../../services/api.ts';
@@ -217,6 +218,9 @@ export function HomePage() {
           })}
         </div>
       </section>
+
+      {/* Realistic Animated Blood Donation Journey Video Section */}
+      <BloodJourneyVideoSection />
 
       {/* How It Works */}
       <section className="bg-white border-y border-zinc-200">

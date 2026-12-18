@@ -25,6 +25,79 @@
   text-wrap: balance;
 }
 
+@keyframes cinema-kb-in {
+  0% {
+    transform: scale(1.02) translate3d(-1.2%, 0.5%, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(1.4%, -1%, 0);
+  }
+}
+
+@keyframes cinema-kb-out {
+  0% {
+    transform: scale(1.12) translate3d(1.4%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(-1.2%, 0.6%, 0);
+  }
+}
+
+@keyframes cinema-kb-pan {
+  0% {
+    transform: scale(1.08) translate3d(-2%, 0.5%, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(2%, -0.8%, 0);
+  }
+}
+
+@keyframes cinema-droplet {
+  0% {
+    transform: translate3d(0, -14px, 0) scale(0.85);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(0, 34px, 0) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes cinema-sweep {
+  0% {
+    transform: translateX(-100%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.animate-cinema-kb-in {
+  animation: cinema-kb-in 6.5s ease-out forwards;
+}
+
+.animate-cinema-kb-out {
+  animation: cinema-kb-out 6.5s ease-out forwards;
+}
+
+.animate-cinema-kb-pan {
+  animation: cinema-kb-pan 6.5s ease-in-out forwards;
+}
+
+.animate-cinema-droplet {
+  animation: cinema-droplet 3.6s ease-in-out infinite;
+}
+
+.animate-cinema-sweep {
+  animation: cinema-sweep 7s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
