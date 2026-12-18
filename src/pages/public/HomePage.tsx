@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, PhoneCall } from 'lucide-react';
 import { BLOOD_GROUPS, BLOOD_GROUP_LABELS, EMERGENCY_HELPLINES } from '../../../shared/constants.ts';
 import type { PublicStats } from '../../../shared/types.ts';
-import { BloodJourneyVideoSection } from '../../components/BloodJourneyVideoSection.tsx';
+import { HeroJourneyVideo } from '../../components/HeroJourneyVideo.tsx';
 import { SafeImage } from '../../components/SafeImage.tsx';
 import { useLanguage } from '../../context/LanguageContext.tsx';
 import { api } from '../../services/api.ts';
@@ -116,14 +116,7 @@ export function HomePage() {
             </div>
 
             <div className="lg:col-span-6">
-              <div className="h-64 sm:h-80 lg:h-full min-h-[320px] rounded-2xl overflow-hidden border border-zinc-200 bg-zinc-100">
-                <SafeImage
-                  src="/src/assets/images/hero_blood_donation_tn_1796881429150.jpg"
-                  alt="Modern community blood donation clinic in Tamil Nadu prepared for voluntary donors"
-                  fallbackTitle="Tamil Nadu Community Blood Donation Clinic"
-                  className="w-full h-full object-cover"
-                />
-              </div>
+              <HeroJourneyVideo />
             </div>
           </div>
 
@@ -218,9 +211,6 @@ export function HomePage() {
           })}
         </div>
       </section>
-
-      {/* Realistic Animated Blood Donation Journey Video Section */}
-      <BloodJourneyVideoSection />
 
       {/* How It Works */}
       <section className="bg-white border-y border-zinc-200">
