@@ -409,8 +409,9 @@ export async function handleSupabaseRequest(
       .update({ is_read: true })
       .eq('id', myNotifReadMatch[1])
       .select('*')
-      .single();
-    if (error || !data) throw new Error(error?.message || 'Notification not found');
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('Notification not found');
     return { notification: mapDbNotificationRow(data as DbNotificationRow) };
   }
 
@@ -607,8 +608,9 @@ export async function handleSupabaseRequest(
       .from('blood_requests')
       .select('*')
       .eq('id', reqId)
-      .single();
-    if (reqErr || !reqRow) throw new Error('Blood request not found');
+      .maybeSingle();
+    if (reqErr) throw new Error(reqErr.message);
+    if (!reqRow) throw new Error('Blood request not found');
 
     const request = mapDbRequestRow(reqRow as DbRequestRow);
     const donors = await fetchAdminDonors({
@@ -644,8 +646,9 @@ export async function handleSupabaseRequest(
       .update({ status: payload.status })
       .eq('id', reqStatusMatch[1])
       .select('*')
-      .single();
-    if (error || !data) throw new Error(error?.message || 'Blood request not found');
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('Blood request not found (it may have been deleted).');
     return { request: mapDbRequestRow(data as DbRequestRow) };
   }
 
@@ -717,7 +720,7 @@ export async function handleSupabaseRequest(
         is_verified: Boolean(payload.isVerified),
       })
       .select('*')
-      .single();
+      .maybeSingle();
     if (donorErr || !donorRow) throw new Error(donorErr?.message || 'Unable to create donor');
 
     const email = String(payload.email || '').trim().toLowerCase();
@@ -766,8 +769,9 @@ export async function handleSupabaseRequest(
       .from('donors')
       .select('*, donor_contacts(mobile, email)')
       .eq('id', donorId)
-      .single();
-    if (fetchErr || !full) throw new Error('Donor not found');
+      .maybeSingle();
+    if (fetchErr) throw new Error(fetchErr.message);
+    if (!full) throw new Error('Donor not found');
     return { donor: toAdminDonor(full as DbDonorRow) };
   }
 
@@ -794,8 +798,9 @@ export async function handleSupabaseRequest(
       .update({ is_read: Boolean(payload.isRead) })
       .eq('id', msgReadMatch[1])
       .select('*')
-      .single();
-    if (error || !data) throw new Error(error?.message || 'Message not found');
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('Message not found');
     return { message: mapDbMessageRow(data as DbMessageRow) };
   }
 

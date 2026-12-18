@@ -15,6 +15,7 @@ import {
 } from '../../../shared/types.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { api, extractApiError } from '../../services/api.ts';
+import { isSupabaseConfigured, supabase } from '../../services/supabaseClient.ts';
 
 interface RequestMatchPayload {
   request: BloodRequestRecord;
@@ -67,6 +68,24 @@ export function AdminRequestsPage() {
     }
   }, [liveRequests.length, loadRequests]);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    const client = supabase;
+    const channel = client
+      .channel('admin-requests-sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'blood_requests' },
+        () => {
+          void loadRequests();
+        }
+      )
+      .subscribe();
+    return () => {
+      void client.removeChannel(channel);
+    };
+  }, [loadRequests]);
+
   const openInspect = useCallback(async (requestId: string) => {
     setLoadingInspect(true);
     try {
@@ -97,7 +116,11 @@ export function AdminRequestsPage() {
       setRequests((prev) => prev.map((r) => (r._id === id ? data.request : r)));
       setInspecting((prev) => (prev && prev.request._id === id ? { ...prev, request: data.request } : prev));
     } catch (err) {
-      setError(extractApiError(err, 'Failed to update status.'));
+      const msg = extractApiError(err, 'Failed to update status.');
+      setError(msg);
+      if (msg.toLowerCase().includes('not found') || msg.toLowerCase().includes('coerce')) {
+        void loadRequests();
+      }
     }
   }
 
