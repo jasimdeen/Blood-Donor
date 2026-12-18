@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyRound, Mail, ShieldCheck, X } from 'lucide-react';
+import { Check, Mail, ShieldCheck, X } from 'lucide-react';
 import { supabase } from '../services/supabaseClient.ts';
-import { sendEmailVerificationOtp, verifyEmailOtp } from '../services/userAuth.ts';
+import { verifyEmailWithTick } from '../services/userAuth.ts';
 
 interface UserAuthModalProps {
   isOpen: boolean;
@@ -20,12 +20,10 @@ export function UserAuthModal({
   onClose,
   onAuthenticated,
 }: UserAuthModalProps) {
-  const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState(defaultEmail);
-  const [code, setCode] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
   const completedRef = useRef(false);
 
   const completeOnce = useCallback(() => {
@@ -49,59 +47,27 @@ export function UserAuthModal({
 
   if (!isOpen) return null;
 
-  async function handleSendCode(e: React.FormEvent) {
+  async function handleVerify(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    setInfo('');
 
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      setError('Enter a valid email address.');
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Enter a valid Gmail or email address.');
+      return;
+    }
+
+    if (!confirmed) {
+      setError('Please tick the confirmation box to verify your email.');
       return;
     }
 
     setSubmitting(true);
     try {
-      await sendEmailVerificationOtp(cleanEmail);
-      setStep('code');
-      setInfo(`Verification email sent to ${cleanEmail}. Enter the code below (or click the link in your email).`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send verification code.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleVerifyCode(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-
-    const cleanCode = code.trim();
-    if (cleanCode.length < 6) {
-      setError('Enter the verification code sent to your email.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await verifyEmailOtp(email, cleanCode);
+      await verifyEmailWithTick(cleanEmail, true);
       completeOnce();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid or expired verification code.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleResend() {
-    setError('');
-    setInfo('');
-    setSubmitting(true);
-    try {
-      await sendEmailVerificationOtp(email);
-      setInfo(`A new verification email was sent to ${email.trim().toLowerCase()}.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to resend code right now.');
+      setError(err instanceof Error ? err.message : 'Unable to verify email.');
     } finally {
       setSubmitting(false);
     }
@@ -129,12 +95,10 @@ export function UserAuthModal({
             id="user-auth-modal-title"
             className="font-display text-2xl font-bold text-white tracking-tight"
           >
-            {step === 'email' ? 'Verify Your Email' : 'Enter Verification Code'}
+            Verify Your Email
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-            {step === 'email'
-              ? `Enter your email address to ${actionLabel}.`
-              : `Enter the verification code sent to ${email.trim().toLowerCase()}.`}
+            Enter your Gmail / email address and tick below to {actionLabel}. No OTP code required.
           </p>
         </div>
 
@@ -147,98 +111,63 @@ export function UserAuthModal({
           </div>
         )}
 
-        {info && (
-          <div className="mb-3.5 p-3 rounded-xl bg-emerald-950/60 border border-emerald-800/80 text-xs sm:text-sm text-emerald-200">
-            {info}
+        <form onSubmit={handleVerify} className="space-y-4">
+          <div>
+            <label htmlFor="user-verify-email" className="block text-xs font-medium text-zinc-200 mb-1.5">
+              Gmail / Email Address
+            </label>
+            <div className="relative">
+              <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="user-verify-email"
+                type="email"
+                required
+                autoComplete="email"
+                autoFocus
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@gmail.com"
+                className="w-full pl-10 pr-3.5 py-2.5 min-h-[44px] text-sm rounded-xl bg-zinc-800/80 border border-zinc-700 text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-500"
+              />
+            </div>
           </div>
-        )}
 
-        {step === 'email' ? (
-          <form onSubmit={handleSendCode} className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-zinc-200 mb-1.5">Email Address</label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  autoFocus
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full pl-10 pr-3.5 py-2.5 min-h-[44px] text-sm rounded-xl bg-zinc-800/80 border border-zinc-700 text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-500"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-3 min-h-[48px] bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors"
-            >
-              {submitting ? 'Sending Verification...' : 'Send Verification Code'}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleVerifyCode} className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-zinc-200 mb-1.5">
-                Email Verification Code
-              </label>
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  autoFocus
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\s+/g, ''))}
-                  placeholder="Enter 6-digit code"
-                  className="w-full pl-10 pr-3.5 py-2.5 min-h-[44px] text-sm font-mono tracking-widest rounded-xl bg-zinc-800/80 border border-zinc-700 text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-500"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-3 min-h-[48px] bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors"
-            >
-              {submitting ? 'Verifying...' : 'Verify & Continue'}
-            </button>
-
-            <div className="flex items-center justify-between text-xs text-zinc-400 pt-1">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => void handleResend()}
-                className="font-medium text-zinc-200 hover:text-white underline"
+          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-zinc-800/60 border border-zinc-700/80 hover:border-zinc-500 cursor-pointer select-none transition-colors">
+            <span className="relative flex items-center justify-center mt-0.5 shrink-0">
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+                className="peer sr-only"
+              />
+              <span
+                className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
+                  confirmed
+                    ? 'bg-emerald-600 border-emerald-500 text-white'
+                    : 'bg-zinc-900 border-zinc-600 text-transparent'
+                }`}
               >
-                Resend code
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => {
-                  setStep('email');
-                  setCode('');
-                  setError('');
-                  setInfo('');
-                }}
-                className="font-medium text-zinc-400 hover:text-zinc-200 underline"
-              >
-                Change email
-              </button>
-            </div>
-          </form>
-        )}
+                <Check className="w-3.5 h-3.5 stroke-[3]" />
+              </span>
+            </span>
+            <span className="text-xs sm:text-sm text-zinc-200 leading-snug">
+              I confirm this email address is mine and verify my Gmail instantly without an OTP code.
+            </span>
+          </label>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full py-3 min-h-[48px] bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors"
+          >
+            {submitting ? 'Verifying...' : 'Verify & Continue'}
+          </button>
+        </form>
 
         <div className="mt-5 pt-4 border-t border-zinc-800 text-center">
           <p className="inline-flex items-center justify-center gap-1.5 text-[11px] text-zinc-400">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span>Email verification only · Protected by Supabase Auth &amp; RLS</span>
+            <span>Instant Gmail confirmation · Protected by Supabase Auth &amp; RLS</span>
           </p>
         </div>
       </div>

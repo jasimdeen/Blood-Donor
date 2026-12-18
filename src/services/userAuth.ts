@@ -1,4 +1,9 @@
-import { isSupabaseConfigured, supabase } from './supabaseClient.ts';
+import {
+  isSupabaseConfigured,
+  supabase,
+  supabasePublishableKey,
+  supabaseUrl,
+} from './supabaseClient.ts';
 
 export async function hasAuthenticatedUser(): Promise<boolean> {
   if (!isSupabaseConfigured || !supabase) return true;
@@ -14,41 +19,42 @@ export async function getCurrentUserEmail(): Promise<string | null> {
   return data.session?.user?.email ?? null;
 }
 
-export async function sendEmailVerificationOtp(email: string) {
-  if (!supabase) {
+export async function verifyEmailWithTick(email: string, confirmed: boolean) {
+  if (!supabase || !supabaseUrl || !supabasePublishableKey) {
     throw new Error('Supabase client is not configured');
   }
 
   const cleanEmail = email.trim().toLowerCase();
-  const { error } = await supabase.auth.signInWithOtp({
-    email: cleanEmail,
-    options: {
-      shouldCreateUser: true,
-      emailRedirectTo: window.location.href,
+  const res = await fetch(`${supabaseUrl}/functions/v1/user-auth`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: supabasePublishableKey,
     },
+    body: JSON.stringify({
+      mode: 'email_tick',
+      email: cleanEmail,
+      confirmed,
+    }),
   });
 
-  if (error) {
-    throw new Error(error.message || 'Could not send verification email.');
-  }
-}
+  const payload = (await res.json().catch(() => ({}))) as {
+    tokenHash?: string;
+    email?: string;
+    error?: string;
+  };
 
-export async function verifyEmailOtp(email: string, token: string) {
-  if (!supabase) {
-    throw new Error('Supabase client is not configured');
+  if (!res.ok || !payload.tokenHash) {
+    throw new Error(payload.error || 'Could not verify email.');
   }
-
-  const cleanEmail = email.trim().toLowerCase();
-  const cleanToken = token.trim();
 
   const { data, error } = await supabase.auth.verifyOtp({
-    email: cleanEmail,
-    token: cleanToken,
-    type: 'email',
+    token_hash: payload.tokenHash,
+    type: 'magiclink',
   });
 
   if (error || !data.session) {
-    throw new Error(error?.message || 'Invalid or expired verification code.');
+    throw new Error(error?.message || 'Unable to verify email right now.');
   }
 
   return data.user;
