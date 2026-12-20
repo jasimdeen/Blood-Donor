@@ -24,6 +24,44 @@ import { NotFoundPage } from './pages/public/NotFoundPage.tsx';
 import { PrivacyPolicyPage } from './pages/public/PrivacyPolicyPage.tsx';
 import { RequestBloodPage } from './pages/public/RequestBloodPage.tsx';
 import { TermsPage } from './pages/public/TermsPage.tsx';
+import { supabase } from './services/supabaseClient.ts';
+import { broadcastVerifiedEmailSession } from './services/userAuth.ts';
+
+function EmailVerificationSync() {
+  useEffect(() => {
+    if (!supabase) return;
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (
+        event === 'SIGNED_IN' &&
+        session?.access_token &&
+        session?.refresh_token &&
+        session.user?.email &&
+        session.user.app_metadata?.role !== 'admin'
+      ) {
+        const hasAuthParams =
+          window.location.hash.includes('access_token=') ||
+          window.location.search.includes('code=');
+        if (hasAuthParams) {
+          broadcastVerifiedEmailSession({
+            access_token: session.access_token,
+            refresh_token: session.refresh_token,
+            email: session.user.email,
+            ts: Date.now(),
+          });
+          window.history.replaceState(
+            {},
+            document.title,
+            `${window.location.pathname}${window.location.search}`
+          );
+        }
+      }
+    });
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+  return null;
+}
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -36,6 +74,7 @@ function ScrollToTop() {
 export default function App() {
   return (
     <ErrorBoundary>
+      <EmailVerificationSync />
       <ScrollToTop />
       <Routes>
         {/* Public Pages */}
